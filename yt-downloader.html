@@ -55,6 +55,15 @@
             font-weight: 600;
         }
 
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
         input[type="text"], select {
             width: 100%;
             padding: 10px;
@@ -69,12 +78,16 @@
             background-color: var(--code-bg);
             border: 1px solid #334155;
             border-radius: 6px;
-            padding: 12px;
+            padding: 12px 90px 12px 12px;
             position: relative;
             font-family: monospace;
             word-break: break-all;
             margin-top: 10px;
             color: #38bdf8;
+        }
+
+        .code-box.plain {
+            padding-right: 12px;
         }
 
         .btn-copy {
@@ -136,8 +149,8 @@
 
     <!-- GENERATORE COMANDI -->
     <div class="card">
-        <h2>🚀 Generatore Comando Download</h2>
-        
+        <h2>Generatore Comando Download</h2>
+
         <div class="form-group">
             <label for="videoUrl">Link Video / Audio:</label>
             <input type="text" id="videoUrl" placeholder="Incolla l'URL qui (es. https://youtu.be/...)" oninput="generaComando()">
@@ -147,7 +160,7 @@
             <label for="formatSelect">Formato Output:</label>
             <select id="formatSelect" onchange="generaComando()">
                 <option value="video720">Video MP4 (Max 720p)</option>
-                <option value="videoBest">Video MP4 (Massima Qualità)</option>
+                <option value="videoBest">Video MP4 (Massima Qualita)</option>
                 <option value="audioMp3">Solo Audio (MP3 192kbps)</option>
             </select>
         </div>
@@ -166,42 +179,52 @@
             <input type="text" id="customPath" placeholder="Es. D:\VideoScaricate o C:\Musica" oninput="generaComando()">
         </div>
 
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="legacyFallback" onchange="generaComando()">
+                Modalita fallback (usa <code>python -m yt_dlp</code> con client Android)
+            </label>
+        </div>
+
         <label>Comando da incollare nel Prompt dei Comandi (CMD):</label>
         <div class="code-box">
             <span id="outputCommand">Inserisci un URL per generare il comando...</span>
-            <button class="btn-copy" onclick="copiaComando()">Copia</button>
+            <button class="btn-copy" id="copyBtn" onclick="copiaComando()">Copia</button>
         </div>
     </div>
 
     <!-- ISTRUZIONI E RISOLUZIONE ERRORI -->
     <div class="card instructions-section">
-        <h3>🛠️ Prima Installazione & Risoluzione Errori</h3>
-        
+        <h3>Prima Installazione & Risoluzione Errori</h3>
+
         <div class="error-note">
-            <strong>Prima volta o errore "The page needs to be reloaded"?</strong><br>
-            Se è la prima volta che usi lo strumento o se YouTube blocca il download, segui i passaggi sotto per configurare il PC in 1 minuto.
+            <strong>Prima volta o errore "Requested format is not available"?</strong><br>
+            Se YouTube blocca il download o cambia client, aggiorna <code>yt-dlp</code> e usa il comando standard senza forzare il client Android.
         </div>
 
         <ol>
             <li>
                 <strong>1. Prima Installazione (Installazione di yt-dlp e FFmpeg):</strong><br>
-                Apri il Prompt dei comandi di Windows (CMD) e incolla questo comando per installare gli strumenti necessari:
-                <div class="code-box">
+                Apri il Prompt dei comandi di Windows (CMD) e incolla:
+                <div class="code-box plain">
                     <span>winget install --id yt-dlp.yt-dlp && winget install Gyan.FFmpeg</span>
                 </div>
             </li>
 
             <li>
-                <strong>2. Aggiornamento manuale (Se yt-dlp è già installato via Python/pip):</strong><br>
-                Se hai già il programma ma YouTube ti restituisce errori durante il download, aggiorna il componente digitando nel CMD:
-                <div class="code-box">
-                    <span>python -m pip install --upgrade yt-dlp</span>
+                <strong>2. Aggiornamento rapido:</strong><br>
+                Se hai gia <code>yt-dlp</code> installato (es. via winget/standalone) o usi Python/pip:
+                <div class="code-box plain">
+                    <span>yt-dlp -U</span>
+                </div>
+                <div class="code-box plain">
+                    <span>python -m pip install --upgrade "yt-dlp[default]"</span>
                 </div>
             </li>
 
             <li>
                 <strong>3. Esegui il download:</strong><br>
-                Genera il comando in alto da questa pagina, clicca <strong>Copia</strong>, incollalo nel Prompt dei comandi (CMD) e premi Invio.
+                Genera il comando in alto, clicca <strong>Copia</strong>, incollalo nel CMD e premi Invio.
             </li>
         </ol>
     </div>
@@ -209,15 +232,14 @@
 </div>
 
 <script>
+    function escapeCmdArg(value) {
+        return value.replace(/"/g, '\\"');
+    }
+
     function gestisciDestinazione() {
         const dest = document.getElementById('destSelect').value;
         const customGroup = document.getElementById('customPathGroup');
-        
-        if (dest === 'custom') {
-            customGroup.style.display = 'block';
-        } else {
-            customGroup.style.display = 'none';
-        }
+        customGroup.style.display = dest === 'custom' ? 'block' : 'none';
         generaComando();
     }
 
@@ -226,6 +248,7 @@
         const format = document.getElementById('formatSelect').value;
         const dest = document.getElementById('destSelect').value;
         const customPath = document.getElementById('customPath').value.trim();
+        const useLegacyFallback = document.getElementById('legacyFallback').checked;
         const output = document.getElementById('outputCommand');
 
         if (!url) {
@@ -233,38 +256,43 @@
             return;
         }
 
-        let cmd = `python -m yt_dlp --extractor-args "youtube:player-client=android" `;
+        let cmd = useLegacyFallback
+            ? `python -m yt_dlp --extractor-args "youtube:player-client=android" `
+            : `yt-dlp `;
 
-        // Impostazione percorso di destinazione
         if (dest === 'desktop') {
             cmd += `-P "%USERPROFILE%\\Desktop" `;
         } else if (dest === 'downloads') {
             cmd += `-P "%USERPROFILE%\\Downloads" `;
         } else if (dest === 'custom') {
-            if (customPath !== '') {
-                cmd += `-P "${customPath}" `;
-            } else {
-                cmd += `-P "INSERISCI_PERCORSO_CARTELLA" `;
-            }
+            const targetPath = customPath !== '' ? escapeCmdArg(customPath) : 'INSERISCI_PERCORSO_CARTELLA';
+            cmd += `-P "${targetPath}" `;
         }
 
-        // Impostazione formato
+        const safeUrl = escapeCmdArg(url);
+
         if (format === 'video720') {
-            cmd += `-f "bestvideo[height<=720]+bestaudio/best" "${url}"`;
+            cmd += `-f "bv*[height<=720]+ba/b[height<=720]" --merge-output-format mp4 "${safeUrl}"`;
         } else if (format === 'videoBest') {
-            cmd += `-f "bestvideo+bestaudio/best" "${url}"`;
+            cmd += `-f "bv*+ba/b" --merge-output-format mp4 "${safeUrl}"`;
         } else if (format === 'audioMp3') {
-            cmd += `-x --audio-format mp3 --audio-quality 192K "${url}"`;
+            cmd += `-x --audio-format mp3 --audio-quality 192K "${safeUrl}"`;
         }
 
         output.innerText = cmd;
     }
 
-    function copiaComando() {
+    async function copiaComando() {
         const textToCopy = document.getElementById('outputCommand').innerText;
-        if (textToCopy && !textToCopy.startsWith("Inserisci")) {
-            navigator.clipboard.writeText(textToCopy);
-            alert("Comando copiato negli appunti!");
+        const copyBtn = document.getElementById('copyBtn');
+        if (!textToCopy || textToCopy.startsWith("Inserisci")) return;
+
+        try {
+            await navigator.clipboard.writeText(textToCopy);
+            copyBtn.innerText = "Copiato!";
+            setTimeout(() => { copyBtn.innerText = "Copia"; }, 1500);
+        } catch {
+            alert("Copia non riuscita: seleziona il comando manualmente.");
         }
     }
 </script>
