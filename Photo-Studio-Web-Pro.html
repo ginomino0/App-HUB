@@ -1,609 +1,605 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Photo Studio Web Pro</title>
-    <style>
-        :root {
-            --bg: #0b0f19;
-            --panel: #111827;
-            --panel-light: #1f2937;
-            --border: #374151;
-            --accent: #6366f1;
-            --accent-hover: #4f46e5;
-            --text: #f9fafb;
-            --text-dim: #9ca3af;
-            --danger: #ef4444;
-            --warn: #f59e0b;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photo Studio Web Pro</title>
+<style>
+:root{
+  --bg:#0e0f12; --panel:#17181d; --panel2:#1c1e24; --inset:#101116;
+  --border:#2a2c34; --border-soft:#22242b;
+  --accent:#2f7bff; --accent2:#38bdf8;
+  --text:#eceef2; --dim:#a7adb8; --faint:#6d7482;
+  --danger:#f0524f; --ok:#1fae6b; --warn:#f5a623;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;flex-direction:column;overflow:hidden;font-size:13px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+/* ===== Barra superiore sottile ===== */
+header{flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px;background:linear-gradient(180deg,#1e2027,#17181d);border-bottom:1px solid var(--border);z-index:30}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;background:linear-gradient(145deg,#1d4ed8,#0ea5e9 75%,#7c5cff);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.brand-mark svg{width:17px;height:17px}
+h1{font-size:14px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+h1 .pro{background:linear-gradient(90deg,var(--accent2),#818cf8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.brand-sub{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+.header-actions{display:flex;gap:6px;align-items:center}
+.header-actions .divider{width:1px;height:20px;background:var(--border);margin:0 3px}
+.header-actions button{min-height:32px;padding:6px 12px;font-size:12px}
+.header-actions button:disabled{opacity:.32;cursor:not-allowed}
+button.open-btn{background:linear-gradient(180deg,#3b8bff,#1f6ae8);border:1px solid #5aa2ff;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 14px rgba(47,123,255,.35)}
+button.open-btn:hover{background:linear-gradient(180deg,#4c97ff,#2f7bff)}
+button.reset-btn{background:rgba(240,82,79,.08);border:1px solid rgba(240,82,79,.5);color:#ffb3b1}
+button.reset-btn:hover{background:rgba(240,82,79,.85);border-color:var(--danger);color:#fff}
 
-        body {
-            background: var(--bg);
-            color: var(--text);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            padding: 10px;
-            overflow: hidden;
-        }
+/* ===== Workspace: rail | foto | ispettore / striscia ===== */
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:74px minmax(0,1fr) 322px;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"rail stage inspector" "rail strip inspector"}
 
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            padding-bottom: 6px;
-            border-bottom: 1px solid var(--border);
-        }
+/* --- Rail strumenti sinistra --- */
+.rail{grid-area:rail;background:linear-gradient(180deg,#1a1b21,#141519);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:stretch;padding:8px 0;gap:2px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail-btn{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px 7px;background:none;border:none;border-radius:0;color:var(--dim);cursor:pointer;box-shadow:none;min-height:0}
+.rail-btn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rail-btn span{font-size:9px;letter-spacing:.4px;font-weight:600}
+.rail-btn:hover{color:#fff;background:rgba(255,255,255,.04)}
+.rail-btn.active{color:#fff;background:linear-gradient(90deg,rgba(47,123,255,.28),rgba(47,123,255,.07))}
+.rail-btn.active svg{color:var(--accent2);filter:drop-shadow(0 0 6px rgba(56,189,248,.7))}
+.rail-btn.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--accent2),var(--accent));box-shadow:0 0 10px rgba(56,189,248,.8)}
+.rail-spacer{flex:1}
 
-        h1 {
-            font-size: 1.25rem;
-            background: linear-gradient(to right, #38bdf8, #818cf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
+/* --- Area foto centrale --- */
+.canvas-container{grid-area:stage;position:relative;overflow:hidden;min-height:0;min-width:0;background:radial-gradient(1000px 620px at 50% 40%,rgba(90,120,180,.14),transparent 62%),radial-gradient(closest-side at 50% 45%,#1d1f26 0%,#121318 58%,#0b0c0f 100%)}
+.canvas-container::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(160,180,220,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(160,180,220,.04) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(closest-side at 50% 45%,#000 30%,transparent 92%);-webkit-mask-image:radial-gradient(closest-side at 50% 45%,#000 30%,transparent 92%);pointer-events:none}
+.canvas-container::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 170px rgba(0,0,0,.72);pointer-events:none}
+.canvas-viewport{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:none;scrollbar-width:thin;scrollbar-color:#3a3d47 transparent;z-index:1}
+.canvas-viewport::-webkit-scrollbar{width:10px;height:10px}
+.canvas-viewport::-webkit-scrollbar-thumb{background:#34363f;border-radius:8px;border:2px solid #121318}
+.canvas-viewport.pan-mode{cursor:grab}
+.canvas-viewport.pan-mode.panning{cursor:grabbing!important}
+.canvas-viewport.crosshair{cursor:crosshair}
+.canvas-stage{position:relative;flex-shrink:0;margin:auto}
+#imageCanvas{display:block;border-radius:2px;outline:1px solid rgba(200,215,240,.22);box-shadow:0 34px 80px rgba(0,0,0,.8),0 10px 28px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.5)}
+.placeholder{margin:auto;max-width:430px;width:calc(100% - 40px);padding:46px 34px 40px;text-align:center;color:var(--dim);border:1.5px dashed #3d414e;border-radius:16px;background:linear-gradient(180deg,rgba(34,36,45,.6),rgba(18,19,25,.6));box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 24px 50px rgba(0,0,0,.45);cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.placeholder:hover{border-color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 24px 50px rgba(0,0,0,.45),0 0 34px rgba(47,123,255,.2)}
+.ph-icon{width:66px;height:66px;margin:0 auto 16px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,rgba(59,139,255,.22),rgba(124,92,255,.16));border:1px solid rgba(96,150,240,.4)}
+.ph-icon svg{width:33px;height:33px}
+.placeholder p{font-size:14.5px;line-height:1.55;color:#d5dbe6}
+.ph-sub{margin-top:9px;font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faint)}
+.toast{position:absolute;top:16px;left:50%;transform:translateX(-50%) translateY(-10px);background:rgba(24,26,33,.95);border:1px solid rgba(96,150,240,.5);color:var(--text);padding:9px 18px;border-radius:999px;font-size:12.5px;font-weight:600;box-shadow:0 16px 36px rgba(0,0,0,.55);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-        .header-actions {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-        }
+/* --- Ispettore destra (slider) --- */
+.inspector{grid-area:inspector;background:linear-gradient(180deg,#1b1c22,#16171c 160px);border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#3a3d47 transparent}
+.inspector::-webkit-scrollbar{width:8px}
+.inspector::-webkit-scrollbar-thumb{background:#34363f;border-radius:8px;border:2px solid var(--panel)}
+.insp-head{padding:16px 18px 12px;border-bottom:1px solid var(--border-soft)}
+.insp-head h2{font-size:15px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:9px}
+.insp-head h2::before{content:"";width:3px;height:16px;border-radius:2px;background:linear-gradient(180deg,var(--accent2),var(--accent));box-shadow:0 0 9px rgba(56,189,248,.6)}
+.insp-head p{margin-top:5px;font-size:11.5px;line-height:1.45;color:var(--faint)}
+.tool-panel{display:none;flex-direction:column;gap:11px;padding:16px 18px 22px}
+.tool-panel.active{display:flex}
+.panel-group-label{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--faint);margin-top:6px;display:flex;align-items:center;gap:8px}
+.panel-group-label::after{content:"";flex:1;height:1px;background:var(--border-soft)}
+.hint{font-size:11px;line-height:1.5;color:#8fc3ee}
+.field-label{display:block;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.row-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.btn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 
-        .header-actions .divider {
-            width: 1px;
-            height: 20px;
-            background: var(--border);
-            margin: 0 2px;
-        }
+/* Controlli */
+input[type="number"],select,input[type="text"]{width:100%;min-height:33px;background:var(--inset);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 9px;font-size:12.5px;font-family:inherit;outline:none;box-shadow:inset 0 2px 5px rgba(0,0,0,.45);transition:border-color .15s,box-shadow .15s}
+select{appearance:none;-webkit-appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a7adb8' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;cursor:pointer}
+input[type="number"]:focus,select:focus,input[type="text"]:focus{border-color:var(--accent);box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 0 0 3px rgba(47,123,255,.28)}
+input:disabled,select:disabled{opacity:.4;cursor:not-allowed}
+input[type="checkbox"]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex:0 0 auto}
+.check-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);cursor:pointer;min-height:28px}
+button{background:linear-gradient(180deg,#262932,#1f212a);color:#dde3ec;border:1px solid #363945;padding:7px 10px;min-height:33px;border-radius:6px;cursor:pointer;font-weight:600;font-size:11.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 6px rgba(0,0,0,.3);transition:background .15s,border-color .15s}
+button:hover{background:linear-gradient(180deg,#2e323f,#242733);border-color:#454b5c}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.35;cursor:not-allowed;transform:none}
+button.active{background:linear-gradient(180deg,#3b8bff,#1f6ae8);border-color:#6db1ff;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 14px rgba(47,123,255,.45)}
+button.primary{background:linear-gradient(180deg,#3b8bff,#1f6ae8);border:1px solid #5aa2ff;color:#fff;padding:11px;min-height:40px;font-size:12.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 18px rgba(47,123,255,.35);width:100%}
+button.primary:hover{background:linear-gradient(180deg,#4c97ff,#2f7bff)}
+button.apply-btn{background:linear-gradient(180deg,#22b573,#148a54);border:1px solid #35d18c;color:#fff;width:100%;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 14px rgba(31,174,107,.3)}
+button.apply-btn:hover{background:linear-gradient(180deg,#28c37e,#18995e)}
+button.danger{background:rgba(240,82,79,.08);border:1px solid rgba(240,82,79,.45);color:#ffb3b1}
+button.danger:hover{background:rgba(240,82,79,.85);border-color:var(--danger);color:#fff}
 
-        .header-actions button:disabled {
-            opacity: 0.35;
-            cursor: not-allowed;
-        }
+/* Slider fini tipo Lightroom */
+input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type="range"]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(90deg,#3c404d,#262932);box-shadow:inset 0 1px 2px rgba(0,0,0,.65)}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9d6ea 55%,#7fa8e8);border:1px solid #2f7bff;box-shadow:0 1px 5px rgba(0,0,0,.65),0 0 8px rgba(56,189,248,.4);transition:box-shadow .15s,transform .15s}
+input[type="range"]:hover::-webkit-slider-thumb,input[type="range"]:focus-visible::-webkit-slider-thumb{box-shadow:0 1px 6px rgba(0,0,0,.65),0 0 14px rgba(56,189,248,.85);transform:scale(1.12)}
+input[type="range"]::-moz-range-track{height:4px;border-radius:3px;background:linear-gradient(90deg,#3c404d,#262932)}
+input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9d6ea 55%,#7fa8e8);border:1px solid #2f7bff;box-shadow:0 1px 5px rgba(0,0,0,.65)}
+input[type="range"]:disabled{opacity:.35;cursor:not-allowed}
+.range-value{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:var(--dim)}
+.range-value span:last-child{font-variant-numeric:tabular-nums;font-weight:600;color:#e3e9f4;background:var(--inset);border:1px solid var(--border-soft);border-radius:4px;padding:1px 7px;min-width:46px;text-align:center;font-size:11px}
+.reset-hint{font-size:10px;color:var(--faint);font-style:italic}
 
-        .header-actions button.reset-btn {
-            background: rgba(239, 68, 68, 0.15);
-            border: 1px solid var(--danger);
-            color: #fca5a5;
-        }
-        .header-actions button.reset-btn:hover {
-            background: var(--danger);
-            color: white;
-        }
+/* Swatch colore testo: anello ruota colore, input vero al centro */
+.color-wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 2px}
+.color-wheel{width:104px;height:104px;border-radius:50%;padding:9px;background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);box-shadow:0 12px 28px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.18)}
+.color-wheel input[type="color"]{width:100%;height:100%;padding:0;border:3px solid #1b1c22;border-radius:50%;background:none;cursor:pointer;overflow:hidden}
+.color-wheel input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+.color-wheel input[type="color"]::-webkit-color-swatch{border:none;border-radius:50%}
+.color-wheel input[type="color"]::-moz-color-swatch{border:none;border-radius:50%}
+.color-wheel-wrap .field-label{margin:0}
 
-        .main-layout {
-            display: grid;
-            grid-template-columns: 320px 1fr;
-            gap: 12px;
-            flex: 1;
-            height: calc(100vh - 55px);
-            min-height: 0;
-        }
+/* --- Striscia inferiore contestuale --- */
+.strip{grid-area:strip;background:linear-gradient(180deg,#1d1e25,#15161b);border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:8px 14px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));min-height:62px}
+.strip-context{flex:1;min-width:0;display:flex;align-items:center}
+.strip-panel{display:none;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.strip-panel.active{display:flex}
+.strip-label{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+.strip-panel select{width:auto;min-width:126px;max-width:100%}
+.strip-panel button{min-height:32px;padding:6px 10px;white-space:nowrap}
+.stats-bar{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);align-items:center}
+.stats-bar span{color:var(--accent2);font-weight:700;font-variant-numeric:tabular-nums}
+.stats-bar span.size-updating{color:var(--warn)}
+.strip-empty{font-size:11.5px;color:var(--faint)}
+.zoom-controls{flex:0 0 auto;display:flex;gap:6px;align-items:center;background:rgba(10,11,15,.55);border:1px solid var(--border-soft);padding:5px 9px;border-radius:999px}
+.zoom-controls button{width:27px;height:27px;min-height:27px;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%}
+.zoom-controls button.wide{width:auto;border-radius:999px;padding:0 11px;font-size:11px}
+#zoomSlider{width:52px}
+#zoomLabel{font-size:11.5px;color:#d5dbe6;min-width:42px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+input[type="file"]{display:none}
 
-        @media (max-width: 900px) {
-            .main-layout {
-                grid-template-columns: 1fr;
-                height: auto;
-                overflow-y: auto;
-            }
-        }
-
-        .sidebar {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            overflow-y: auto;
-            min-height: 0;
-        }
-
-        .tool-section {
-            background: var(--panel-light);
-            border: 1px solid var(--border);
-            padding: 8px 10px;
-            border-radius: 6px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .tool-section label {
-            font-size: 0.7rem;
-            color: var(--text-dim);
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .row-inputs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            align-items: center;
-        }
-
-        input[type="number"], select, input[type="text"] {
-            width: 100%;
-            background: var(--bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            padding: 5px 8px;
-            font-size: 0.8rem;
-            outline: none;
-        }
-
-        input[type="range"] {
-            width: 100%;
-            accent-color: var(--accent);
-            height: 4px;
-            cursor: pointer;
-        }
-
-        .range-value {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.7rem;
-            color: var(--text-dim);
-        }
-
-        .range-value .reset-hint {
-            font-size: 0.62rem;
-            color: #4b5563;
-            font-style: italic;
-        }
-
-        .btn-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 4px;
-        }
-
-        button {
-            background: var(--border);
-            color: var(--text);
-            border: none;
-            padding: 5px 8px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 0.7rem;
-            transition: background 0.15s;
-        }
-
-        button:hover { background: #4b5563; }
-        button.active { background: var(--accent); color: white; }
-        button.primary {
-            background: var(--accent);
-            color: white;
-            grid-column: span 2;
-            padding: 8px;
-            font-size: 0.8rem;
-        }
-        button.primary:hover { background: var(--accent-hover); }
-        button.danger:hover { background: var(--danger); }
-
-        .canvas-container {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 10px;
-            position: relative;
-            overflow: hidden;
-            height: 100%;
-            min-height: 0;
-        }
-
-        .canvas-viewport {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: auto;
-            position: relative;
-            cursor: default;
-            touch-action: none;
-        }
-
-        .canvas-viewport.pan-mode {
-            cursor: grab;
-        }
-        .canvas-viewport.pan-mode.panning {
-            cursor: grabbing !important;
-        }
-        .canvas-viewport.crosshair {
-            cursor: crosshair;
-        }
-
-        .canvas-stage {
-            position: relative;
-            flex-shrink: 0;
-            margin: auto;
-        }
-
-        #imageCanvas {
-            display: block;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
-            border-radius: 4px;
-            image-rendering: -webkit-optimize-contrast;
-        }
-
-        .zoom-controls {
-            position: absolute;
-            bottom: 45px;
-            right: 20px;
-            background: rgba(17, 24, 39, 0.85);
-            border: 1px solid var(--border);
-            padding: 4px 8px;
-            border-radius: 6px;
-            display: flex;
-            gap: 6px;
-            align-items: center;
-            backdrop-filter: blur(4px);
-            z-index: 10;
-        }
-
-        .zoom-controls button {
-            width: 26px;
-            height: 26px;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-        }
-
-        #zoomSlider {
-            width: 90px;
-        }
-
-        .stats-bar {
-            position: absolute;
-            bottom: 8px;
-            left: 15px;
-            right: 15px;
-            background: rgba(17, 24, 39, 0.9);
-            border: 1px solid var(--border);
-            padding: 4px 10px;
-            border-radius: 6px;
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.75rem;
-            backdrop-filter: blur(5px);
-            z-index: 5;
-        }
-
-        .stats-bar span { color: #38bdf8; font-weight: bold; }
-        .stats-bar span.size-updating { color: var(--warn); }
-        input[type="file"] { display: none; }
-
-        .toast {
-            position: absolute;
-            top: 14px;
-            left: 50%;
-            transform: translateX(-50%) translateY(-10px);
-            background: rgba(17, 24, 39, 0.95);
-            border: 1px solid var(--border);
-            padding: 8px 16px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            z-index: 50;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.2s, transform 0.2s;
-        }
-        .toast.show {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-    </style>
+/* ===== Mobile ===== */
+@media (max-width:900px){
+  body{height:100dvh;overflow:hidden}
+  header{flex-basis:auto;padding:7px 10px;flex-wrap:wrap;row-gap:7px}
+  .brand-sub{display:none}
+  h1{font-size:13px}
+  .header-actions{flex-wrap:wrap}
+  .header-actions .divider{display:none}
+  .header-actions button{min-height:34px;padding:6px 9px}
+  .workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto minmax(0,30dvh);grid-template-areas:"rail" "stage" "strip" "inspector"}
+  .rail{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:4px 6px;border-right:none;border-bottom:1px solid var(--border)}
+  .rail-btn{flex:0 0 auto;padding:7px 10px 5px}
+  .rail-btn.active::before{left:8px;right:8px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
+  .rail-spacer{display:none}
+  .inspector{border-left:none;border-top:1px solid var(--border)}
+  .strip{flex-wrap:wrap;gap:6px;padding:7px 10px calc(7px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));min-height:0}
+  .strip-context{flex:1 1 100%;min-width:0}
+  .strip-panel{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .strip-panel::-webkit-scrollbar{display:none}
+  .strip-panel select{flex:0 0 150px}
+  .insp-head{padding:10px 16px 8px}
+  .insp-head p{display:none}
+  .tool-panel{padding:12px 16px 18px;gap:9px}
+  .zoom-controls{margin-left:auto}
+  #zoomSlider{width:64px}
+  .strip-panel select{min-width:150px;flex:1}
+  button{min-height:36px}
+  input[type="number"],select,input[type="text"]{min-height:36px;font-size:13px}
+  .placeholder{padding:34px 22px 30px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
 
-    <header>
-        <h1>Photo Studio Web Pro</h1>
-        <div class="header-actions">
-            <button id="btnUndo" onclick="undo()" title="Annulla ultima modifica (Ctrl+Z)">↩ Annulla</button>
-            <button id="btnRedo" onclick="redo()" title="Ripeti modifica annullata (Ctrl+Y)">↪ Ripeti</button>
-            <div class="divider"></div>
-            <button class="reset-btn" onclick="resetTransformations()" title="Riporta la foto come appena aperta, annullando tutte le modifiche">⟲ Reset Foto</button>
-            <div class="divider"></div>
-            <button onclick="document.getElementById('fileInput').click()">📁 Apri</button>
-            <input type="file" id="fileInput" accept="image/*" onchange="loadMasterImage(event)">
+<header>
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v5.4M20.1 7.4l-4.7 2.7M20.1 16.6l-4.7-2.7M12 21.2v-5.4M3.9 16.6l4.7-2.7M3.9 7.4l4.7 2.7"/></svg></div>
+    <div>
+      <h1>Photo Studio Web <span class="pro">Pro</span></h1>
+      <div class="brand-sub">Editor fotografico</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="btnUndo" onclick="undo()" title="Annulla ultima modifica (Ctrl+Z)">↩ Annulla</button>
+    <button id="btnRedo" onclick="redo()" title="Ripeti modifica annullata (Ctrl+Y)">↪ Ripeti</button>
+    <div class="divider"></div>
+    <button class="reset-btn" onclick="resetTransformations()" title="Riporta la foto come appena aperta, annullando tutte le modifiche">⟲ Reset Foto</button>
+    <div class="divider"></div>
+    <button class="open-btn" onclick="document.getElementById('fileInput').click()">Apri foto</button>
+    <input type="file" id="fileInput" accept="image/*" onchange="loadMasterImage(event)">
+  </div>
+</header>
+
+<div class="workspace">
+
+  <!-- ===== Rail strumenti (sinistra) ===== -->
+  <nav class="rail" aria-label="Strumenti">
+    <button class="rail-btn" data-tool="ridimensiona" title="Ridimensiona immagine" onclick="activateTool('ridimensiona')">
+      <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg><span>Ridimens.</span>
+    </button>
+    <button class="rail-btn" data-tool="selezione" title="Selezione ed estrai livello" onclick="activateTool('selezione')">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="4 3"/></svg><span>Selezione</span>
+    </button>
+    <button class="rail-btn" data-tool="livelli" title="Gestione livelli ed effetti selettivi" onclick="activateTool('livelli')">
+      <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Livelli</span>
+    </button>
+    <button class="rail-btn active" data-tool="regola" title="Regolazione livello attivo" onclick="activateTool('regola')">
+      <svg viewBox="0 0 24 24"><path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg><span>Regola</span>
+    </button>
+    <button class="rail-btn" data-tool="crop" title="Taglio canvas (crop)" onclick="activateTool('crop')">
+      <svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg><span>Crop</span>
+    </button>
+    <button class="rail-btn" data-tool="ruota" title="Ruota e ribalta (tutti i livelli)" onclick="activateTool('ruota')">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg><span>Ruota</span>
+    </button>
+    <button class="rail-btn" data-tool="cornici" title="Cornici e spessore" onclick="activateTool('cornici')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><rect x="7" y="9" width="10" height="6"/></svg><span>Cornici</span>
+    </button>
+    <button class="rail-btn" data-tool="vignetta" title="Vignettatura" onclick="activateTool('vignetta')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Vignetta</span>
+    </button>
+    <button class="rail-btn" data-tool="testo" title="Filigrana e testi" onclick="activateTool('testo')">
+      <svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg><span>Testo</span>
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" data-tool="esporta" title="Esporta immagine" onclick="activateTool('esporta')">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span>Esporta</span>
+    </button>
+  </nav>
+
+  <!-- ===== Foto centrale ===== -->
+  <div class="canvas-container" id="canvasBox">
+    <div class="canvas-viewport" id="viewport">
+      <div class="placeholder" id="placeholderMsg" role="button" tabindex="0" title="Apri un'immagine"
+           onclick="document.getElementById('fileInput').click()"
+           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('fileInput').click();}">
+        <div class="ph-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#7cc0ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.6" cy="10" r="1.7"/><path d="M4.5 17.5l4.6-4.4 3.4 3.2 3-2.8 4 3.8"/></svg>
         </div>
-    </header>
+        <p>Trascina un'immagine o clicca su "Apri foto"</p>
+        <div class="ph-sub">Livelli · Regolazioni · Cornici · Export</div>
+      </div>
+      <div class="canvas-stage" id="canvasStage" style="display:none;">
+        <canvas id="imageCanvas"></canvas>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
 
-    <main class="main-layout">
-        <div class="sidebar" id="sidebarControls" style="opacity: 0.4; pointer-events: none;">
+  <!-- ===== Ispettore destra: controlli dello strumento attivo ===== -->
+  <aside class="inspector" id="sidebarControls" style="opacity:0.4;pointer-events:none;">
+    <div class="insp-head">
+      <h2 id="inspTitle">Regolazione livello attivo</h2>
+      <p id="inspSub">Luce, colore e nitidezza del livello selezionato. Doppio click su uno slider per ripristinare il valore.</p>
+    </div>
 
-            <!-- 1. Ridimensiona con Mantenimento Proporzioni -->
-            <div class="tool-section">
-                <label>1. Ridimensiona Immagine</label>
-                <div class="row-inputs">
-                    <div><span style="font-size:0.6rem">Larghezza</span><input type="number" id="resizeW" oninput="onWidthChange()"></div>
-                    <div><span style="font-size:0.6rem">Altezza</span><input type="number" id="resizeH" oninput="onHeightChange()"></div>
-                </div>
-                <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
-                    <input type="checkbox" id="keepAspect" checked style="accent-color: var(--accent);">
-                    <span style="font-size: 0.7rem; color: var(--text-dim);">Mantieni proporzioni (Aspect Ratio)</span>
-                </div>
-                <div class="btn-grid" style="margin-top: 4px;">
-                    <button onclick="setResizePreset(0.5)">50% 📏</button>
-                    <button onclick="setResizePreset(0.25)">25% 📏</button>
-                </div>
-                <button style="margin-top: 4px;" onclick="applyResize()">Applica Ridimensionamento 🟢</button>
-            </div>
+    <!-- Ridimensiona -->
+    <section class="tool-panel" data-panel="ridimensiona">
+      <div class="row-inputs">
+        <div><span class="field-label">Larghezza</span><input type="number" id="resizeW" oninput="onWidthChange()"></div>
+        <div><span class="field-label">Altezza</span><input type="number" id="resizeH" oninput="onHeightChange()"></div>
+      </div>
+      <label class="check-row" for="keepAspect">
+        <input type="checkbox" id="keepAspect" checked>
+        <span>Mantieni proporzioni (Aspect Ratio)</span>
+      </label>
+      <div class="panel-group-label">Preset rapidi</div>
+      <div class="btn-grid">
+        <button onclick="setResizePreset(0.5)">50%</button>
+        <button onclick="setResizePreset(0.25)">25%</button>
+      </div>
+      <button class="apply-btn" onclick="applyResize()">Applica Ridimensionamento</button>
+    </section>
 
-            <!-- 2. Selezione Sagomata & Estrazione Livello -->
-            <div class="tool-section">
-                <label>2. Selezione & Estrai Livello</label>
-                <select id="selectMode" onchange="changeSelectionMode()">
-                    <option value="none">Nessuna Selezione (Pan/Sposta attivo)</option>
-                    <option value="rect">Rettangolo (Azzurro Alta Visibilità)</option>
-                    <option value="free">Lazo Libero ✏️</option>
-                    <option value="poly">Poligonale a Punti (Aggancio Automatico) 📐</option>
-                </select>
-                <button class="primary" style="margin-top: 4px;" onclick="extractSelectionAsLayer()">Estrai Sagoma come Nuovo Livello 📑</button>
-                <button onclick="clearSelection()" style="margin-top: 2px;">Annulla Selezione ✖</button>
-            </div>
+    <!-- Selezione -->
+    <section class="tool-panel" data-panel="selezione">
+      <div><span class="field-label">Modalità selezione</span>
+        <select id="selectMode" onchange="changeSelectionMode()">
+          <option value="none">Nessuna Selezione (Pan/Sposta attivo)</option>
+          <option value="rect">Rettangolo (Azzurro Alta Visibilità)</option>
+          <option value="free">Lazo Libero</option>
+          <option value="poly">Poligonale a Punti (Aggancio Automatico)</option>
+        </select>
+      </div>
+      <span class="hint">Disegna la sagoma sulla foto, poi estraila come nuovo livello modificabile a parte.</span>
+      <button class="primary" onclick="extractSelectionAsLayer()">Estrai Sagoma come Nuovo Livello</button>
+      <button onclick="clearSelection()">Annulla Selezione ✖</button>
+    </section>
 
-            <!-- 3. Gestione Livelli & Effetti per Livello -->
-            <div class="tool-section">
-                <label>3. Gestione Livelli & Effetti Selettivi</label>
-                <select id="layerSelect" onchange="switchActiveLayer()"></select>
-                <div class="btn-grid" style="margin-top: 4px;">
-                    <button onclick="toggleLayerVisibility()" id="btnToggleVis">Nascondi 👁️</button>
-                    <button onclick="duplicateActiveLayer()">Duplica 📋</button>
-                    <button onclick="moveLayerUp()">Su ⬆️</button>
-                    <button onclick="moveLayerDown()">Giù ⬇️</button>
-                    <button class="danger" onclick="deleteActiveLayer()">Elimina 🗑️</button>
-                    <button onclick="mergeLayers()">Unisci Tutto 🔗</button>
-                </div>
-                <div>
-                    <div class="range-value"><span>Opacità Livello</span><span id="valOpacity">100%</span></div>
-                    <input type="range" id="rangeOpacity" min="0" max="100" value="100" data-default="100"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <button id="btnTransformLayer" onclick="toggleLayerTransformMode()" style="margin-top:4px;">Sposta/Ruota/Scala Livello 🎯</button>
-                <span style="font-size: 0.65rem; color: #38bdf8;">Livello attivo (non lo Sfondo): trascina per spostare, maniglie d'angolo per scalare, maniglia in alto per ruotare.</span>
-            </div>
+    <!-- Livelli -->
+    <section class="tool-panel" data-panel="livelli">
+      <div>
+        <div class="range-value"><span>Opacità Livello</span><span id="valOpacity">100%</span></div>
+        <input type="range" id="rangeOpacity" min="0" max="100" value="100" data-default="100"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <button id="btnTransformLayer" onclick="toggleLayerTransformMode()">Sposta / Ruota / Scala Livello</button>
+      <span class="hint">Livello attivo (non lo Sfondo): trascina per spostare, maniglie d'angolo per scalare, maniglia in alto per ruotare. Livello attivo e azioni sono nella striscia in basso.</span>
+    </section>
 
-            <!-- 4. Luce, Colore & Sfocatura (Applicati al Livello Attivo) -->
-            <div class="tool-section">
-                <label>4. Regolazione Livello Attivo <span class="reset-hint">(doppio click sullo slider = reset)</span></label>
-                <div>
-                    <div class="range-value"><span>Luminosità</span><span id="valBrightness">0</span></div>
-                    <input type="range" id="rangeBrightness" min="-100" max="100" value="0" data-default="0"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <div>
-                    <div class="range-value"><span>Contrasto</span><span id="valContrast">0</span></div>
-                    <input type="range" id="rangeContrast" min="-100" max="100" value="0" data-default="0"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <div>
-                    <div class="range-value"><span>Saturazione</span><span id="valSaturation">100%</span></div>
-                    <input type="range" id="rangeSaturation" min="0" max="200" value="100" data-default="100"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <div>
-                    <div class="range-value"><span>Nitidezza</span><span id="valSharpen">0</span></div>
-                    <input type="range" id="rangeSharpen" min="0" max="100" value="0" data-default="0"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <div>
-                    <div class="range-value"><span>Sfocatura (Blur)</span><span id="valBlur">0px</span></div>
-                    <input type="range" id="rangeBlur" min="0" max="20" value="0" data-default="0"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <div>
-                    <div class="range-value"><span>Esposizione</span><span id="valExposure">0</span></div>
-                    <input type="range" id="rangeExposure" min="-100" max="100" value="0" data-default="0"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <div>
-                    <div class="range-value"><span>Temperatura Colore</span><span id="valTemperature">0</span></div>
-                    <input type="range" id="rangeTemperature" min="-100" max="100" value="0" data-default="0"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <div>
-                    <div class="range-value"><span>Tinta (Hue)</span><span id="valHue">0°</span></div>
-                    <input type="range" id="rangeHue" min="-180" max="180" value="0" data-default="0"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <div>
-                    <div class="range-value"><span>Ombre</span><span id="valShadows">0</span></div>
-                    <input type="range" id="rangeShadows" min="-100" max="100" value="0" data-default="0"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <div>
-                    <div class="range-value"><span>Luci Alte</span><span id="valHighlights">0</span></div>
-                    <input type="range" id="rangeHighlights" min="-100" max="100" value="0" data-default="0"
-                        oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
-                </div>
-                <select id="layerFilter" onchange="updateActiveLayerSettings(); commitLayerSettings();" style="margin-top: 4px;">
-                    <option value="none">Filtro Livello: Nessuno</option>
-                    <option value="grayscale">Bianco e Nero ⬛</option>
-                    <option value="sepia">Seppia 🏺</option>
-                    <option value="invert">Inverti Colori 🔀</option>
-                    <option value="vintage">Vintage Caldo 🎞️</option>
-                    <option value="cool">Tono Freddo ❄️</option>
-                    <option value="dramatic">Contrasto Drammatico 🎭</option>
-                    <option value="fade">Sbiadito / Matte 🌫️</option>
-                </select>
-            </div>
+    <!-- Regola (slider) -->
+    <section class="tool-panel active" data-panel="regola">
+      <div class="panel-group-label">Luce</div>
+      <div>
+        <div class="range-value"><span>Luminosità</span><span id="valBrightness">0</span></div>
+        <input type="range" id="rangeBrightness" min="-100" max="100" value="0" data-default="0"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div>
+        <div class="range-value"><span>Contrasto</span><span id="valContrast">0</span></div>
+        <input type="range" id="rangeContrast" min="-100" max="100" value="0" data-default="0"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div>
+        <div class="range-value"><span>Esposizione</span><span id="valExposure">0</span></div>
+        <input type="range" id="rangeExposure" min="-100" max="100" value="0" data-default="0"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div>
+        <div class="range-value"><span>Ombre</span><span id="valShadows">0</span></div>
+        <input type="range" id="rangeShadows" min="-100" max="100" value="0" data-default="0"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div>
+        <div class="range-value"><span>Luci Alte</span><span id="valHighlights">0</span></div>
+        <input type="range" id="rangeHighlights" min="-100" max="100" value="0" data-default="0"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div class="panel-group-label">Colore</div>
+      <div>
+        <div class="range-value"><span>Saturazione</span><span id="valSaturation">100%</span></div>
+        <input type="range" id="rangeSaturation" min="0" max="200" value="100" data-default="100"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div>
+        <div class="range-value"><span>Temperatura Colore</span><span id="valTemperature">0</span></div>
+        <input type="range" id="rangeTemperature" min="-100" max="100" value="0" data-default="0"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div>
+        <div class="range-value"><span>Tinta (Hue)</span><span id="valHue">0°</span></div>
+        <input type="range" id="rangeHue" min="-180" max="180" value="0" data-default="0"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div class="panel-group-label">Dettaglio</div>
+      <div>
+        <div class="range-value"><span>Nitidezza</span><span id="valSharpen">0</span></div>
+        <input type="range" id="rangeSharpen" min="0" max="100" value="0" data-default="0"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div>
+        <div class="range-value"><span>Sfocatura (Blur)</span><span id="valBlur">0px</span></div>
+        <input type="range" id="rangeBlur" min="0" max="20" value="0" data-default="0"
+          oninput="updateActiveLayerSettings()" onchange="commitLayerSettings()" ondblclick="resetSlider(this)">
+      </div>
+      <div class="panel-group-label">Filtro livello</div>
+      <select id="layerFilter" onchange="updateActiveLayerSettings(); commitLayerSettings();">
+        <option value="none">Filtro Livello: Nessuno</option>
+        <option value="grayscale">Bianco e Nero</option>
+        <option value="sepia">Seppia</option>
+        <option value="invert">Inverti Colori</option>
+        <option value="vintage">Vintage Caldo</option>
+        <option value="cool">Tono Freddo</option>
+        <option value="dramatic">Contrasto Drammatico</option>
+        <option value="fade">Sbiadito / Matte</option>
+      </select>
+    </section>
 
-            <!-- 5. Taglio Canvas (Crop) -->
-            <div class="tool-section">
-                <label>5. Taglio Canvas (Crop)</label>
-                <div class="btn-grid">
-                    <button id="cropToggleBtn" onclick="toggleCropMode()">Attiva Crop ✂️</button>
-                    <button onclick="applyCrop()">Applica Taglio 🟢</button>
-                </div>
-                <select id="cropPreset" onchange="applyCropPreset()" style="margin-top:4px;">
-                    <option value="">Proporzioni guida...</option>
-                    <option value="1:1">Quadrato 1:1</option>
-                    <option value="4:5">Ritratto 4:5</option>
-                    <option value="16:9">Panoramica 16:9</option>
-                    <option value="9:16">Storia 9:16</option>
-                </select>
-            </div>
+    <!-- Crop -->
+    <section class="tool-panel" data-panel="crop">
+      <span class="hint">Attiva il crop e trascina sulla foto per definire l'area di taglio. Le proporzioni guida sono nella striscia in basso.</span>
+      <button id="cropToggleBtn" onclick="toggleCropMode()">Attiva Crop</button>
+      <button class="apply-btn" onclick="applyCrop()">Applica Taglio</button>
+    </section>
 
-            <!-- 6. Ruota & Ribalta Canvas (Coinvolge Tutti i Livelli) -->
-            <div class="tool-section">
-                <label>6. Ruota & Ribalta (Tutti i Livelli)</label>
-                <div class="btn-grid">
-                    <button onclick="rotateImage(90)">Ruota 90° 🔄</button>
-                    <button onclick="rotateImage(-90)">Ruota -90° 🔄</button>
-                    <button onclick="flipImage('h')">Specchia Oriz ↔</button>
-                    <button onclick="flipImage('v')">Specchia Vert ↕</button>
-                </div>
-                <div class="row-inputs" style="margin-top: 6px; grid-template-columns: 1fr auto;">
-                    <input type="number" id="freeRotateDeg" placeholder="Gradi (es. 40 o -120)" step="1">
-                    <button onclick="applyFreeRotate()" style="white-space:nowrap;">Ruota Libero 🎯</button>
-                </div>
-                <button class="reset-btn" style="margin-top: 6px; width: 100%;" onclick="resetRotation()" title="Annulla solo le rotazioni/ribaltamenti fatti finora, mantenendo crop, ridimensionamento e colori già applicati">⟲ Reset Rotazione</button>
-            </div>
+    <!-- Ruota -->
+    <section class="tool-panel" data-panel="ruota">
+      <div class="btn-grid">
+        <button onclick="rotateImage(90)">Ruota 90°</button>
+        <button onclick="rotateImage(-90)">Ruota -90°</button>
+        <button onclick="flipImage('h')">Specchia Oriz ↔</button>
+        <button onclick="flipImage('v')">Specchia Vert ↕</button>
+      </div>
+      <div class="panel-group-label">Rotazione libera</div>
+      <div class="row-inputs" style="grid-template-columns:1fr auto;">
+        <input type="number" id="freeRotateDeg" placeholder="Gradi (es. 40 o -120)" step="1">
+        <button onclick="applyFreeRotate()" style="white-space:nowrap;">Ruota Libero</button>
+      </div>
+      <button class="reset-btn" style="width:100%;" onclick="resetRotation()" title="Annulla solo le rotazioni/ribaltamenti fatti finora, mantenendo crop, ridimensionamento e colori già applicati">⟲ Reset Rotazione</button>
+    </section>
 
-            <!-- 7. Cornici & Spessore Globali -->
-            <div class="tool-section">
-                <label>7. Cornici & Spessore</label>
-                <select id="frameStyle" onchange="scheduleRender(); saveState();">
-                    <option value="none">Nessuna Cornice</option>
-                    <option value="white">Cornice Bianca 🖼️</option>
-                    <option value="polaroid">Stile Polaroid 📷</option>
-                    <option value="dark">Bordo Scuro 🎬</option>
-                    <option value="neon">Neon Ciano 🔵</option>
-                    <option value="rounded">Bordi Arrotondati ⬜</option>
-                    <option value="shadowfade">Ombra Sfumata 🌥️</option>
-                    <option value="gold">Cornice Dorata 🟡</option>
-                    <option value="film">Bordo Pellicola 🎞️</option>
-                    <option value="doubleline">Doppia Linea Sottile ▭</option>
-                    <option value="torn">Bordo Strappato 📄</option>
-                </select>
-                <div>
-                    <div class="range-value"><span>Spessore Bordo</span><span id="valBorderThick">25</span></div>
-                    <input type="range" id="rangeBorderThick" min="5" max="80" value="25" data-default="25"
-                        oninput="scheduleRender(); document.getElementById('valBorderThick').textContent=this.value;"
-                        onchange="saveState()" ondblclick="resetSlider(this)">
-                </div>
-            </div>
+    <!-- Cornici -->
+    <section class="tool-panel" data-panel="cornici">
+      <span class="hint">Scegli lo stile della cornice nella striscia in basso, poi regola lo spessore del bordo.</span>
+      <div>
+        <div class="range-value"><span>Spessore Bordo</span><span id="valBorderThick">25</span></div>
+        <input type="range" id="rangeBorderThick" min="5" max="80" value="25" data-default="25"
+          oninput="scheduleRender(); document.getElementById('valBorderThick').textContent=this.value;"
+          onchange="saveState()" ondblclick="resetSlider(this)">
+      </div>
+    </section>
 
-            <!-- 8. Vignettatura -->
-            <div class="tool-section">
-                <label>8. Vignettatura</label>
-                <div class="row-inputs">
-                    <div>
-                        <span style="font-size:0.6rem">Forma</span>
-                        <select id="vignetteShape" onchange="scheduleRender(); saveState();">
-                            <option value="circle">Tondo ⚪</option>
-                            <option value="rect">Quadrato 🟥</option>
-                        </select>
-                    </div>
-                    <div>
-                        <span style="font-size:0.6rem">Intensità</span>
-                        <input type="range" id="rangeVignette" min="0" max="100" value="0" data-default="0"
-                            oninput="scheduleRender()" onchange="saveState()" ondblclick="resetSlider(this)">
-                    </div>
-                </div>
-            </div>
+    <!-- Vignetta -->
+    <section class="tool-panel" data-panel="vignetta">
+      <div><span class="field-label">Forma</span>
+        <select id="vignetteShape" onchange="scheduleRender(); saveState();">
+          <option value="circle">Tondo</option>
+          <option value="rect">Quadrato</option>
+        </select>
+      </div>
+      <div>
+        <div class="range-value"><span>Intensità</span><span class="reset-hint">doppio click = reset</span></div>
+        <input type="range" id="rangeVignette" min="0" max="100" value="0" data-default="0"
+          oninput="scheduleRender()" onchange="saveState()" ondblclick="resetSlider(this)">
+      </div>
+    </section>
 
-            <!-- 9. Filigrana / Testi Multipli con Transform Tool Avanzato -->
-            <div class="tool-section">
-                <label>9. Filigrana / Testi</label>
-                <div class="row-inputs" style="grid-template-columns: 1fr auto;">
-                    <select id="textSelect" onchange="switchActiveText()"></select>
-                    <button onclick="addTextLayer()" title="Aggiungi nuovo testo" style="white-space:nowrap;">+ Testo</button>
-                </div>
-                <button class="danger" style="margin-top:4px;" onclick="deleteActiveText()" id="btnDeleteText">Elimina Testo 🗑️</button>
-
-                <input type="text" id="watermarkText" placeholder="Scrivi testo filigrana..." style="margin-top:6px;" oninput="updateActiveTextSettings()" onchange="saveState()">
-                <div class="row-inputs" style="margin-top: 4px;">
-                    <div><span style="font-size:0.6rem">Dimensione</span><input type="range" id="wmSize" min="12" max="96" value="32" data-default="32"
-                        oninput="updateActiveTextSettings()" onchange="saveState()" ondblclick="resetSlider(this)"></div>
-                    <div><span style="font-size:0.6rem">Trasparenza</span><input type="range" id="wmAlpha" min="10" max="100" value="80" data-default="80"
-                        oninput="updateActiveTextSettings()" onchange="saveState()" ondblclick="resetSlider(this)"></div>
-                </div>
-                <div class="row-inputs" style="margin-top: 4px;">
-                    <div><span style="font-size:0.6rem">Colore</span><input type="color" id="wmColor" value="#ffffff"
-                        oninput="updateActiveTextSettings()" onchange="saveState()" style="height:28px; padding:2px; cursor:pointer;"></div>
-                    <div><span style="font-size:0.6rem">Font</span>
-                        <select id="wmFont" onchange="updateActiveTextSettings(); saveState();">
-                            <option value="sans-serif">Sans Serif</option>
-                            <option value="serif">Serif Classico</option>
-                            <option value="'Courier New', monospace">Monospace</option>
-                            <option value="cursive">Corsivo</option>
-                            <option value="'Impact', sans-serif">Impact / Bold</option>
-                        </select>
-                    </div>
-                </div>
-                <span style="font-size: 0.65rem; color: #38bdf8; margin-top:2px;">Trascina il testo selezionato per spostarlo, usa gli angoli per ridimensionare o la maniglia per ruotare! Usa "+ Testo" per aggiungerne altri, come i livelli.</span>
-            </div>
-
-            <!-- Esportazione -->
-            <div class="tool-section">
-                <label>Esporta Immagine</label>
-                <select id="exportFormat" onchange="scheduleSizeEstimate()">
-                    <option value="image/jpeg">JPEG</option>
-                    <option value="image/webp">WebP</option>
-                    <option value="image/png">PNG</option>
-                </select>
-                <div>
-                    <div class="range-value"><span>Qualità</span><span id="valQuality">90%</span></div>
-                    <input type="range" id="rangeQuality" min="10" max="100" value="90" data-default="90"
-                        oninput="document.getElementById('valQuality').textContent = this.value + '%'; scheduleSizeEstimate();"
-                        ondblclick="resetSlider(this, () => document.getElementById('valQuality').textContent='90%')">
-                </div>
-                <button class="primary" onclick="exportImage()">Salva Immagine Modificata 💾</button>
-            </div>
-
+    <!-- Testo -->
+    <section class="tool-panel" data-panel="testo">
+      <input type="text" id="watermarkText" placeholder="Scrivi testo filigrana..." oninput="updateActiveTextSettings()" onchange="saveState()">
+      <div class="color-wheel-wrap">
+        <div class="color-wheel">
+          <input type="color" id="wmColor" value="#ffffff" title="Colore testo"
+            oninput="updateActiveTextSettings()" onchange="saveState()">
         </div>
+        <span class="field-label">Colore testo</span>
+      </div>
+      <div>
+        <div class="range-value"><span>Dimensione</span><span class="reset-hint">doppio click = reset</span></div>
+        <input type="range" id="wmSize" min="12" max="96" value="32" data-default="32"
+          oninput="updateActiveTextSettings()" onchange="saveState()" ondblclick="resetSlider(this)">
+      </div>
+      <div>
+        <div class="range-value"><span>Trasparenza</span><span class="reset-hint">doppio click = reset</span></div>
+        <input type="range" id="wmAlpha" min="10" max="100" value="80" data-default="80"
+          oninput="updateActiveTextSettings()" onchange="saveState()" ondblclick="resetSlider(this)">
+      </div>
+      <div><span class="field-label">Font</span>
+        <select id="wmFont" onchange="updateActiveTextSettings(); saveState();">
+          <option value="sans-serif">Sans Serif</option>
+          <option value="serif">Serif Classico</option>
+          <option value="'Courier New', monospace">Monospace</option>
+          <option value="cursive">Corsivo</option>
+          <option value="'Impact', sans-serif">Impact / Bold</option>
+        </select>
+      </div>
+      <button class="danger" onclick="deleteActiveText()" id="btnDeleteText">Elimina Testo</button>
+      <span class="hint">Trascina il testo selezionato per spostarlo, usa gli angoli per ridimensionare o la maniglia per ruotare. I testi sono nella striscia in basso: usa "+ Testo" per aggiungerne altri, come i livelli.</span>
+    </section>
 
-        <div class="canvas-container" id="canvasBox">
-            <div class="canvas-viewport" id="viewport">
-                <div class="placeholder" id="placeholderMsg" style="color: var(--text-dim); text-align:center;">
-                    <p>Trascina un'immagine o clicca su "Apri Immagine"</p>
-                </div>
-                <div class="canvas-stage" id="canvasStage" style="display:none;">
-                    <canvas id="imageCanvas"></canvas>
-                </div>
-            </div>
+    <!-- Esporta -->
+    <section class="tool-panel" data-panel="esporta">
+      <div><span class="field-label">Formato</span>
+        <select id="exportFormat" onchange="scheduleSizeEstimate()">
+          <option value="image/jpeg">JPEG</option>
+          <option value="image/webp">WebP</option>
+          <option value="image/png">PNG</option>
+        </select>
+      </div>
+      <div>
+        <div class="range-value"><span>Qualità</span><span id="valQuality">90%</span></div>
+        <input type="range" id="rangeQuality" min="10" max="100" value="90" data-default="90"
+          oninput="document.getElementById('valQuality').textContent = this.value + '%'; scheduleSizeEstimate();"
+          ondblclick="resetSlider(this, () => document.getElementById('valQuality').textContent='90%')">
+      </div>
+      <span class="hint">Peso stimato e dimensioni sono nella striscia in basso e si aggiornano in tempo reale.</span>
+      <button class="primary" onclick="exportImage()">Salva Immagine Modificata</button>
+    </section>
+  </aside>
 
-            <div class="toast" id="toast"></div>
-
-            <div class="zoom-controls">
-                <button onclick="adjustZoom(-0.1)" title="Riduci zoom">-</button>
-                <input type="range" id="zoomSlider" min="10" max="500" value="100" oninput="setZoomFromSlider(this.value)">
-                <button onclick="adjustZoom(0.1)" title="Aumenta zoom">+</button>
-                <span style="font-size: 0.7rem; color: var(--text-dim); min-width:38px; text-align:right;" id="zoomLabel">100%</span>
-                <button onclick="fitToScreen()" style="font-size: 0.65rem; width:auto; padding: 0 6px;">Adatta</button>
-                <button onclick="setZoomTo(1)" style="font-size: 0.65rem; width:auto; padding: 0 6px;">100%</button>
-            </div>
-
-            <div class="stats-bar" id="statsBar" style="display: none;">
-                <div>Dimensioni: <span id="infoDim">-</span></div>
-                <div>Zoom: <span id="infoZoom">100%</span></div>
-                <div>Peso stimato (<span id="infoFormat">JPEG</span>): <span id="infoSize">-</span></div>
-            </div>
+  <!-- ===== Striscia inferiore contestuale ===== -->
+  <div class="strip" id="stripBar" style="opacity:0.4;pointer-events:none;">
+    <div class="strip-context">
+      <!-- Livelli / Regola: livello attivo e azioni -->
+      <div class="strip-panel active" data-strip="livelli regola">
+        <span class="strip-label">Livello attivo</span>
+        <select id="layerSelect" onchange="switchActiveLayer()"></select>
+        <button onclick="toggleLayerVisibility()" id="btnToggleVis">Nascondi</button>
+        <button onclick="duplicateActiveLayer()">Duplica</button>
+        <button onclick="moveLayerUp()">Su ⬆</button>
+        <button onclick="moveLayerDown()">Giù ⬇</button>
+        <button class="danger" onclick="deleteActiveLayer()">Elimina</button>
+        <button onclick="mergeLayers()">Unisci Tutto</button>
+      </div>
+      <!-- Crop: proporzioni guida -->
+      <div class="strip-panel" data-strip="crop">
+        <span class="strip-label">Proporzioni guida</span>
+        <select id="cropPreset" onchange="applyCropPreset()">
+          <option value="">Proporzioni guida...</option>
+          <option value="1:1">Quadrato 1:1</option>
+          <option value="4:5">Ritratto 4:5</option>
+          <option value="16:9">Panoramica 16:9</option>
+          <option value="9:16">Storia 9:16</option>
+        </select>
+        <span class="strip-empty">Il preset vincola il trascinamento manuale del crop.</span>
+      </div>
+      <!-- Cornici: stile -->
+      <div class="strip-panel" data-strip="cornici">
+        <span class="strip-label">Stile cornice</span>
+        <select id="frameStyle" onchange="scheduleRender(); saveState();">
+          <option value="none">Nessuna Cornice</option>
+          <option value="white">Cornice Bianca</option>
+          <option value="polaroid">Stile Polaroid</option>
+          <option value="dark">Bordo Scuro</option>
+          <option value="neon">Neon Ciano</option>
+          <option value="rounded">Bordi Arrotondati</option>
+          <option value="shadowfade">Ombra Sfumata</option>
+          <option value="gold">Cornice Dorata</option>
+          <option value="film">Bordo Pellicola</option>
+          <option value="doubleline">Doppia Linea Sottile</option>
+          <option value="torn">Bordo Strappato</option>
+        </select>
+      </div>
+      <!-- Testo: testi esistenti -->
+      <div class="strip-panel" data-strip="testo">
+        <span class="strip-label">Testi</span>
+        <select id="textSelect" onchange="switchActiveText()"></select>
+        <button onclick="addTextLayer()" title="Aggiungi nuovo testo">+ Testo</button>
+      </div>
+      <!-- Altri strumenti: stato reale -->
+      <div class="strip-panel" data-strip="ridimensiona selezione ruota vignetta esporta">
+        <div class="stats-bar" id="statsBar" style="display:none;">
+          <div>Dimensioni: <span id="infoDim">-</span></div>
+          <div>Zoom: <span id="infoZoom">100%</span></div>
+          <div>Peso stimato (<span id="infoFormat">JPEG</span>): <span id="infoSize">-</span></div>
         </div>
-    </main>
+        <span class="strip-empty" id="stripEmptyHint">Apri una foto per iniziare: dimensioni, zoom e peso stimato appariranno qui.</span>
+      </div>
+    </div>
 
+    <div class="zoom-controls">
+      <button onclick="adjustZoom(-0.1)" title="Riduci zoom">-</button>
+      <input type="range" id="zoomSlider" min="10" max="500" value="100" oninput="setZoomFromSlider(this.value)">
+      <button onclick="adjustZoom(0.1)" title="Aumenta zoom">+</button>
+      <span id="zoomLabel">100%</span>
+      <button class="wide" onclick="fitToScreen()">Adatta</button>
+      <button class="wide" onclick="setZoomTo(1)">100%</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Navigazione tra strumenti (solo presentazione): mostra pannello destro e
+// striscia inferiore dello strumento scelto nel rail. La logica di editing
+// resta quella originale, qui sotto, senza modifiche.
+var TOOL_INFO = {
+  ridimensiona: ['Ridimensiona immagine', 'Nuove dimensioni della foto, con mantenimento delle proporzioni.'],
+  selezione: ['Selezione & estrai livello', 'Sagoma una zona della foto e trasformala in un livello indipendente.'],
+  livelli: ['Gestione livelli', 'Opacità e trasformazione del livello attivo. Livello e azioni sono nella striscia in basso.'],
+  regola: ['Regolazione livello attivo', 'Luce, colore e nitidezza del livello selezionato. Doppio click su uno slider per ripristinare il valore.'],
+  crop: ['Taglio canvas (crop)', 'Ritaglia la foto trascinando l\u2019area di taglio.'],
+  ruota: ['Ruota & ribalta', 'Coinvolge tutti i livelli della foto.'],
+  cornici: ['Cornici & spessore', 'Stile nella striscia in basso, spessore del bordo qui.'],
+  vignetta: ['Vignettatura', 'Scurisce i bordi della foto per guidare lo sguardo al centro.'],
+  testo: ['Filigrana / testi', 'Testo, colore, dimensione e font. I testi esistenti sono nella striscia in basso.'],
+  esporta: ['Esporta immagine', 'Formato e qualità del file salvato, a piena risoluzione.']
+};
+function activateTool(name) {
+  document.querySelectorAll('.rail-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-tool') === name);
+  });
+  document.querySelectorAll('.tool-panel').forEach(function (p) {
+    p.classList.toggle('active', p.getAttribute('data-panel') === name);
+  });
+  document.querySelectorAll('.strip-panel').forEach(function (p) {
+    var tools = (p.getAttribute('data-strip') || '').split(' ');
+    p.classList.toggle('active', tools.indexOf(name) !== -1);
+  });
+  var info = TOOL_INFO[name];
+  if (info) {
+    document.getElementById('inspTitle').textContent = info[0];
+    document.getElementById('inspSub').textContent = info[1];
+  }
+}
+// La striscia inferiore contiene controlli veri: segue lo stesso stato
+// abilitato/disabilitato che il programma applica al pannello destro
+// (sidebarControls) finché non viene aperta una foto.
+(function () {
+  var insp = document.getElementById('sidebarControls');
+  var strip = document.getElementById('stripBar');
+  var hint = document.getElementById('stripEmptyHint');
+  function sync() {
+    strip.style.opacity = insp.style.opacity || '1';
+    strip.style.pointerEvents = insp.style.pointerEvents || 'auto';
+    if (hint && insp.style.opacity === '1') hint.style.display = 'none';
+  }
+  new MutationObserver(sync).observe(insp, { attributes: true, attributeFilter: ['style'] });
+  sync();
+})();
+</script>
     <script>
         // ============================================================
         // STATO GLOBALE
