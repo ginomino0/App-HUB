@@ -231,6 +231,8 @@ main{min-width:0;padding:24px clamp(16px,2.4vw,34px) 40px}
    Nuova app: copia una riga di APPS e cambia i valori.
    id  = nome degli screenshot nella cartella screenshots/
          copertina: screenshots/<id>.png   altre: <id>-1.png, <id>-2.png, ...
+   shots = facoltativo: nomi file screenshot personalizzati, in ordine,
+         se diversi dalla convenzione sopra (spazi ammessi)
    cat = una chiave di CATS     st = online | exp | dev
    Nuova categoria: aggiungi una riga a CATS (nome IT/EN e colore). */
 const CATS={
@@ -254,7 +256,7 @@ const APPS=[
 {id:"steam-gratis",n:"Steam Gratis",cat:"offerte",ic:"🎁",st:"online",u:"https://steamgratis2027.vercel.app/",it:"Vedi gli ultimi giochi gratuiti di Steam.",en:"See the latest free games on Steam."},
 {id:"telegram-amazon-radar",n:"Telegram Amazon Radar",cat:"offerte",ic:"📡",st:"online",u:"https://ginominoscan.vercel.app/",it:"Gli ultimi articoli in offerta da vari canali Telegram, in un’unica pagina.",en:"Latest deals from several Telegram channels on a single page."},
 {id:"collage-studio-master",n:"Collage Studio Master",cat:"foto",ic:"🖼️",st:"online",u:H+"Collage-Studio-Master.html",it:"Crea e componi collage di immagini personalizzati.",en:"Create and compose custom image collages."},
-{id:"photo-studio-web-pro",n:"Photo Studio Web Pro",cat:"foto",ic:"📷",st:"online",u:H+"Photo-Studio-Web-Pro.html",it:"Editor web completo per il fotoritocco.",en:"Full web editor for photo retouching."},
+{id:"photo-studio-web-pro",n:"Photo Studio Web Pro",cat:"foto",ic:"📷",st:"online",u:H+"Photo-Studio-Web-Pro.html",shots:["Photo Studio Web Pro - Regola.png","Photo Studio Web Pro - Testo.png"],it:"Editor web completo per il fotoritocco.",en:"Full web editor for photo retouching."},
 {id:"imageresizer-pro",n:"ImageResizer Pro",cat:"foto",ic:"📐",st:"online",u:H+"ImageResizer-Pro.html",it:"Ridimensiona ed elabora immagini velocemente.",en:"Resize and process images quickly."},
 {id:"icon-hub",n:"Icon Hub",cat:"pixel",ic:"🔷",st:"online",u:H+"Icon-Hub.html",it:"Portale con i principali archivi di icone del web.",en:"Portal to the web’s main icon libraries."},
 {id:"pixelart-ico",n:"PixelArt Ico",cat:"pixel",ic:"👾",st:"online",u:H+"PixelArt-Ico.html",it:"Generatore ed editor di icone Pixel Art.",en:"Generator and editor for Pixel Art icons."},
@@ -409,7 +411,7 @@ function loadShotUrl(url,priority){
 function resolveShot(name,priority){
   if(SHOT_CACHE.has(name))return SHOT_CACHE.get(name);
   const promise=shotSlot(async()=>{
-    const urls=["screenshots/"+name,H+"screenshots/"+name];
+    const urls=["screenshots/"+encodeURIComponent(name),H+"screenshots/"+encodeURIComponent(name)];
     for(const url of urls){
       try{
         const img=await loadShotUrl(url,priority);
@@ -462,7 +464,7 @@ async function preloadShots(){
 
   /* 1) Tutti gli screenshot principali, prima di mostrare l'interfaccia. */
   await Promise.all(APPS.map(async a=>{
-    const cover=await resolveShot(a.id+".png","high");
+    const cover=await resolveShot(a.shots?a.shots[0]:a.id+".png","high");
     APP_SHOTS.set(a.id,cover?[cover]:[]);
     if(cover)found++;
     coversDone++;
@@ -474,11 +476,20 @@ async function preloadShots(){
   let appsDone=0;
   const chains=APPS.map(a=>async()=>{
     const shots=APP_SHOTS.get(a.id)||[];
-    for(let i=1;i<=12;i++){
-      const entry=await resolveShot(a.id+"-"+i+".png","auto");
-      if(!entry)break;
-      shots.push(entry);
-      found++;
+    if(a.shots){
+      for(const name of a.shots.slice(1)){
+        const entry=await resolveShot(name,"auto");
+        if(!entry)break;
+        shots.push(entry);
+        found++;
+      }
+    }else{
+      for(let i=1;i<=12;i++){
+        const entry=await resolveShot(a.id+"-"+i+".png","auto");
+        if(!entry)break;
+        shots.push(entry);
+        found++;
+      }
     }
     APP_SHOTS.set(a.id,shots);
     appsDone++;
