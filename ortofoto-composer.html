@@ -254,6 +254,78 @@
   footer a{ color: var(--muted); }
 
   .hidden{ display:none !important; }
+
+  /* ===== MAPPA INTERATTIVA DI SCELTA CENTRO ===== */
+  .right-col{ display:flex; flex-direction:column; gap:18px; min-width:0; }
+  .picker-tools{ display:flex; gap:8px; flex-wrap:wrap; }
+  .search-wrap{ position:relative; flex:1; min-width:200px; }
+  .search-wrap input{ font-family: inherit; }
+  .suggest-list{
+    position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:30;
+    background:#0d1520; border:1px solid var(--line); border-radius:8px;
+    list-style:none; overflow:hidden; box-shadow:0 10px 28px rgba(0,0,0,.5);
+  }
+  .suggest-list li button{
+    display:block; width:100%; text-align:left; background:transparent; border:none;
+    color:var(--text); padding:9px 12px; font-size:13px; cursor:pointer; line-height:1.35;
+  }
+  .suggest-list li button small{ color:var(--muted); display:block; font-size:11px; }
+  .suggest-list li.active button, .suggest-list li button:hover{ background:var(--accent-dim); }
+  .suggest-list li.suggest-msg{ padding:9px 12px; font-size:12.5px; color:var(--muted); }
+  .base-switch{ display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  .base-btn{
+    background:var(--panel-2); border:1px solid var(--line); color:var(--muted);
+    padding:6px 12px; border-radius:20px; font-size:12px; cursor:pointer;
+  }
+  .base-btn.active{ border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+  .base-btn:disabled{ opacity:.35; cursor:not-allowed; }
+  #pickerMap{
+    position:relative; height:380px; margin-top:10px; border:1px solid var(--line);
+    border-radius:8px; overflow:hidden; background:#0a0f16; cursor:grab;
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  @media (max-width: 880px){ #pickerMap{ height:320px; } }
+  #pickerMap.panning{ cursor:grabbing; }
+  #pickerTiles{ position:absolute; inset:0; overflow:hidden; }
+  #pickerTiles img{ position:absolute; width:256px; height:256px; pointer-events:none; }
+  #pickerRect{
+    position:absolute; border:2px solid var(--accent); background:rgba(62,166,255,.13);
+    pointer-events:none; z-index:5; box-shadow:0 0 0 1px rgba(0,0,0,.45);
+  }
+  #pickerRect .rect-label{
+    position:absolute; top:-22px; left:50%; transform:translateX(-50%); white-space:nowrap;
+    background:rgba(10,15,22,.88); color:var(--accent); border:1px solid var(--line);
+    font-family:var(--mono); font-size:10.5px; padding:1px 7px; border-radius:10px;
+  }
+  #pickerPin{
+    position:absolute; z-index:6; width:30px; height:30px; margin:-30px 0 0 -15px;
+    cursor:grab; touch-action:none;
+  }
+  #pickerPin .pin-body{
+    width:26px; height:26px; margin:0 auto; background:var(--bad);
+    border:2px solid #fff; border-radius:50% 50% 50% 0; transform:rotate(-45deg);
+    box-shadow:0 3px 8px rgba(0,0,0,.55); position:relative;
+  }
+  #pickerPin .pin-body::after{
+    content:''; position:absolute; inset:6px; background:#fff; border-radius:50%;
+  }
+  .picker-zoom{ position:absolute; right:10px; top:10px; z-index:7; display:flex; flex-direction:column; gap:4px; }
+  .picker-zoom button{
+    width:32px; height:32px; border-radius:7px; border:1px solid var(--line);
+    background:rgba(10,15,22,.88); color:var(--text); font-size:17px; cursor:pointer; line-height:1;
+  }
+  .picker-zoom button:hover{ border-color:var(--accent); color:var(--accent); }
+  .picker-attr{
+    position:absolute; right:6px; bottom:5px; z-index:7; font-size:10px; color:#c8d6e5;
+    background:rgba(10,15,22,.72); padding:1px 6px; border-radius:4px; pointer-events:none;
+  }
+  .picker-banner{
+    position:absolute; left:10px; right:52px; top:10px; z-index:8; display:none;
+    background:rgba(28,20,8,.94); border:1px solid #3d2f0f; color:var(--warn);
+    font-size:11.5px; line-height:1.45; padding:8px 10px; border-radius:8px;
+  }
+  .picker-banner.show{ display:block; }
+  .picker-hint{ font-size:11px; color:#556980; margin-top:8px; line-height:1.5; }
 </style>
 </head>
 <body>
@@ -267,7 +339,7 @@
     <div class="provider-switch">
       <button class="provider-btn active" data-provider="lombardia" id="provBtnLombardia">
         <span class="name">Geoportale Lombardia</span>
-        <span class="desc">Ortofoto storiche 1954–2021, gratuito, nessuna chiave richiesta</span>
+        <span class="desc">Ortofoto 1954–2024 (AGEA nazionale 2024, storiche Lombardia), gratuito, nessuna chiave richiesta</span>
       </button>
       <button class="provider-btn" data-provider="esri" id="provBtnEsri">
         <span class="name">ESRI World Imagery</span>
@@ -332,8 +404,15 @@
         <div class="field" id="fieldYear">
           <label>Anno ortofoto</label>
           <select id="yearSelect">
-            <option value="Ortofoto2021" selected>2021 — AGEA (cache, auto-rilevata)</option>
-            <option value="Ortofoto2018_2019">2018–2019 — AGEA (cache, auto-rilevata)</option>
+            <!-- 2024: servizio AGEA nazionale (geoportale.agea.gov.it), valore = URL REST completo.
+                 Gli altri anni sono servizi Geoportale Lombardia (solo nome servizio).
+                 NOTA 2018–2019: nascosto dal menu il 30/12/2026 su decisione di Zulu:
+                 nelle sue prove dal browser non funzionava e come anno intermedio non gli
+                 interessa. La configurazione resta qui sotto, commentata: per riattivarlo
+                 un domani basta decommentare la sua <option>. -->
+            <option value="https://geoportale.agea.gov.it/image/rest/services/AgEA/Ortofoto_AgEA_2024/ImageServer" selected>2024 — AGEA nazionale (cache ~42 cm)</option>
+            <option value="Ortofoto2021">2021 — AGEA Lombardia (20 cm)</option>
+            <!-- <option value="Ortofoto2018_2019">2018–2019 — AGEA Lombardia (20 cm)</option> -->
             <option value="ortofoto2015UTM32N">2015 — Consorzio TeA (20–45 cm)</option>
             <option value="ortofoto2012UTM">2012 — AGEA (50 cm)</option>
             <option value="ortofoto2007UTM;ortofoto2007utm;ortofoto2007UTM_c;arcgis1|ortofoto2007UTM">2007 — AGEA (50 cm)</option>
@@ -341,14 +420,14 @@
             <option value="ortofoto1975">1975 (b/n)</option>
             <option value="Lombardia_GAI_UTM_image">1954–1955 — volo GAI (b/n)</option>
           </select>
-          <div class="hint">L'app rileva automaticamente la via funzionante: exportImage nel SR nativo, cache di tile nativa ArcGIS, layer del MapServer o WMS. Il 2021 resta bloccato dal server per restrizione di Referer/dominio (funziona solo dal sito ufficiale) — nessun fix client-side possibile. Il 2024 non è pubblicato via servizio: se in futuro Regione Lombardia lo espone, cattura l'URL dal viewer ufficiale e incollalo nel campo qui sotto.</div>
+          <div class="hint">L'app rileva automaticamente la via funzionante: exportImage nel SR nativo, cache di tile nativa ArcGIS, layer del MapServer o WMS. Il 2024 arriva dal servizio AGEA nazionale (aree coperte dalla campagna 2024, tile cache lod 18: ~42 cm/px reali al suolo alle latitudini lombarde), gli anni precedenti dal Geoportale Lombardia (copertura regionale): fuori copertura l'immagine può risultare vuota. Se apri il file in un'anteprima incorporata e le richieste risultano bloccate, usa la pagina pubblicata su GitHub Pages o apri il file direttamente nel browser.</div>
           <button class="btn btn-ghost btn-small" id="verifyBtn" style="margin-top:8px;">Verifica servizio</button>
         </div>
 
         <div class="field" id="fieldCustomSvc">
           <label>Servizio personalizzato — URL REST (opzionale)</label>
           <input type="text" id="customSvcInput" placeholder="https://www.cartografia.servizirl.it/arcgis2/rest/services/...">
-          <div class="hint">Se compilato, sostituisce il menu anno. Come ottenerlo (utile se in futuro Regione Lombardia pubblica il 2024): apri il viewer ufficiale del Geoportale con il layer attivo, F12 → scheda Rete, sposta/zooma la mappa, clicca su una richiesta "tile" o "exportImage" e copia l'URL completo qui. Funziona anche con URL di singole tile (la parte /tile/... viene ignorata).</div>
+          <div class="hint">Se compilato, sostituisce il menu anno. Come ottenerlo: apri il viewer ufficiale del Geoportale con il layer attivo, F12 → scheda Rete, sposta/zooma la mappa, clicca su una richiesta "tile" o "exportImage" e copia l'URL completo qui. Funziona anche con URL di singole tile (la parte /tile/... viene ignorata).</div>
         </div>
 
         <div class="notice hidden" id="esriNotice">
@@ -365,6 +444,42 @@
           <button class="btn btn-stop" id="stopBtn" style="display:none;">Interrompi</button>
         </div>
 
+      </div>
+    </div>
+
+    <div class="right-col">
+
+    <!-- MAPPA INTERATTIVA: scelta centro, pin e rettangolo area -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Scegli il centro sulla mappa</h2>
+        <span class="tag">pin + area da scaricare</span>
+      </div>
+      <div class="card-body">
+        <div class="picker-tools">
+          <div class="search-wrap">
+            <input type="text" id="placeSearch" placeholder="Cerca città o località… es. Cremona" autocomplete="off" aria-label="Cerca città o località">
+            <ul class="suggest-list hidden" id="suggestList" role="listbox"></ul>
+          </div>
+          <button class="btn btn-ghost btn-small" id="gpsBtn" type="button">◎ La mia posizione</button>
+        </div>
+        <div class="base-switch" role="group" aria-label="Base della mappa">
+          <button class="base-btn active" id="baseOsmBtn" type="button">Stradale</button>
+          <button class="base-btn" id="baseEsriBtn" type="button">Satellite</button>
+          <button class="base-btn" id="baseOrtoBtn" type="button">Ortofoto 2024</button>
+        </div>
+        <div id="pickerMap" aria-label="Mappa interattiva per scegliere il centro dell'area">
+          <div id="pickerTiles"></div>
+          <div id="pickerRect"><span class="rect-label" id="pickerRectLabel"></span></div>
+          <div id="pickerPin" title="Centro dell'area — trascinami"><div class="pin-body"></div></div>
+          <div class="picker-zoom">
+            <button id="pickerZoomIn" type="button" aria-label="Zoom avanti">+</button>
+            <button id="pickerZoomOut" type="button" aria-label="Zoom indietro">−</button>
+          </div>
+          <div class="picker-banner" id="pickerBanner">Le tile della mappa non si caricano: se hai aperto il file in un'anteprima incorporata (es. nella chat), l'anteprima può bloccare le connessioni esterne. Dal file scaricato aperto nel browser, o dalla pagina pubblicata su GitHub Pages, la mappa funziona. Intanto puoi inserire le coordinate a mano.</div>
+          <div class="picker-attr" id="pickerAttr">© OpenStreetMap contributors</div>
+        </div>
+        <div class="picker-hint">Trascina la mappa per scorrerla, rotella o pizzico per zoomare, clicca un punto o trascina il pin rosso per fissare il centro. Il rettangolo azzurro è l'area che verrà scaricata: cambia con larghezza e altezza in km. Ricerca località: dati OpenStreetMap (Photon/Nominatim).</div>
       </div>
     </div>
 
@@ -424,10 +539,12 @@
       <div class="status-line" id="statusLine"><span class="dot"></span><span id="statusText">In attesa.</span></div>
     </div>
 
+    </div><!-- /right-col -->
+
   </div>
 
   <footer>
-    <strong>Geoportale Lombardia</strong>: servizio ImageServer pubblico di Regione Lombardia (ortofoto storiche AGEA/TeA/GAI). Uso soggetto alle condizioni pubblicate dal fornitore. Alcuni servizi (2021, 2018–19) sono pubblicati come <em>cache di tile</em>: l'app li scarica nel loro schema a tile nativo, con la risoluzione del livello di cache più fine.<br>
+    <strong>AGEA nazionale</strong>: ortofoto 2024 dal Geoportale AGEA (servizio ImageServer pubblico, aree coperte dalla campagna 2024). <strong>Geoportale Lombardia</strong>: servizi ImageServer pubblici di Regione Lombardia (ortofoto storiche AGEA/TeA/GAI). Uso soggetto alle condizioni pubblicate dai fornitori. Alcuni servizi sono pubblicati anche come <em>cache di tile</em>: se l'export diretto non è disponibile, l'app li scarica nel loro schema a tile nativo, con la risoluzione del livello di cache più fine.<br>
     <strong>ESRI World Imagery</strong>: servizio pubblico Esri (fonti Esri, Maxar, Earthstar Geographics e community).<br>
     <strong>OpenStreetMap</strong>: dati e tile della community OSM, licenza ODbL.<br>
     Funzionamento: l'area viene suddivisa in una griglia di riquadri/tile; ciascuno viene richiesto al server con le sue coordinate esatte e disegnato sulla tela nella posizione calcolata.
@@ -451,13 +568,38 @@
   const OSM_TILE_URL = 'https://tile.openstreetmap.org';
   const XYZ_TILE_PX = 256;
 
+  // AGEA 2024: tileInfo noto e verificato il 30/12/2026 (griglia Web Mercator
+  // standard, tile 256, cache reale fino a lod 18, resolution 0,597 m/px PROIETTATI (≈0,42 reali a lat 45,85); lod 19+ = 404).
+  // Tenerlo nel codice permette di provare subito le tile cache senza dover
+  // prima scaricare i metadati: se un ambiente (es. anteprima incorporata)
+  // blocca la fetch dei metadati, la via cache resta tentabile via <img>.
+  const AGEA2024_KNOWN_META = {
+    capabilities: 'Image,Metadata,Catalog,TileMap',
+    spatialReference: { wkid: 102100, latestWkid: 3857 },
+    tileInfo: {
+      rows: 256, cols: 256, dpi: 96, format: 'MIXED',
+      origin: { x: -20037508.342787, y: 20037508.342787 },
+      spatialReference: { wkid: 102100, latestWkid: 3857 },
+      lods: Array.from({ length: 19 }, (_, level) => ({
+        level, resolution: 156543.033928 / Math.pow(2, level)
+      }))
+    }
+  };
+
   let currentProvider = 'lombardia';
 
   // Il valore nel menu può contenere più candidati separati da ";" (provati in ordine),
-  // ciascuno nella forma "nomeServizio" oppure "hostAlternativo|nomeServizio".
+  // ciascuno nella forma "nomeServizio" (Geoportale Lombardia),
+  // "hostAlternativo|nomeServizio", oppure URL REST completo di un altro
+  // fornitore ArcGIS (es. AGEA nazionale 2024), ridotto a { base, name }
+  // con la stessa logica del campo "Servizio personalizzato".
   function resolveServiceCandidates(rawValue){
     return rawValue.split(';').map(part => {
       part = part.trim();
+      if (/^https?:\/\//i.test(part)){
+        const parsed = parseCustomServiceUrl(part);
+        if (parsed) return parsed[0];
+      }
       if (part.includes('|')){
         const [host, name] = part.split('|');
         return { host, base: `https://www.cartografia.servizirl.it/${host}/rest/services/BaseMap`, name };
@@ -483,7 +625,17 @@
                .replace(/\/(exportImage|export)$/i, '');
     if (!name) return null;
     const hostMatch = u.match(/^https?:\/\/([^\/]+)/i);
-    return [{ base, name, host: hostMatch ? hostMatch[1] : 'arcgis2' }];
+    const cand = { base, name, host: hostMatch ? hostMatch[1] : 'arcgis2' };
+    // AGEA 2024: exportImage risponde ma restituisce una scacchiera
+    // (verificato 30/12/2026); le tile cache fino a lod 18 (0,597 m/px proiettati, ~0,42 reali) sono
+    // invece ortofoto vere. Quindi: cache prima, export saltato, e tileInfo
+    // noto allegato per non dipendere dalla fetch dei metadati.
+    if (/Ortofoto_AgEA_2024/i.test(name)){
+      cand.preferCache = true;
+      cand.skipExport = true;
+      cand.knownMeta = AGEA2024_KNOWN_META;
+    }
+    return [cand];
   }
 
   // ============================================================
@@ -533,6 +685,69 @@
 
   function metersPerPixelAtZoom(lat, zoom){
     return 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
+  }
+
+  function isWebMercatorWkid(wkid){
+    return wkid === 3857 || wkid === 102100 || wkid === 102113 || wkid === 900913;
+  }
+
+  // Bounds geografici canonici dell'area dichiarata in km reali al suolo.
+  // Rettangolo picker e TUTTE le vie di generazione devono partire da qui:
+  // in Web Mercator i metri proiettati NON sono metri reali (a lat 45,85
+  // 2000 m proiettati ≈ 1393 m reali, fattore cos(lat)); usare km*1000
+  // direttamente come semi-lati proiettati restringeva l'immagine generata
+  // del ~30% rispetto al rettangolo (bug segnalato da Zulu il 30/12/2026).
+  function areaGeographicBounds(center, wKm, hKm){
+    const dLon = (wKm * 1000) / (111320 * Math.cos(center.lat * Math.PI / 180));
+    const dLat = (hKm * 1000) / 110540;
+    return {
+      west: center.lon - dLon / 2, east: center.lon + dLon / 2,
+      south: center.lat - dLat / 2, north: center.lat + dLat / 2
+    };
+  }
+
+  // Stessi bounds espressi nelle unità del SR di destinazione (gradi per
+  // 4326, metri proiettati per 3857, metri UTM per 32632 e simili),
+  // proiettando gli angoli: così l'area generata coincide col rettangolo
+  // qualunque sia la via (export, cache, MapServer, WMS).
+  function projectedAreaBounds(center, wKm, hKm, sr){
+    const b = areaGeographicBounds(center, wKm, hKm);
+    if (sr === 4326) return { xmin: b.west, ymin: b.south, xmax: b.east, ymax: b.north, geo: b };
+    if (!isWebMercatorWkid(sr)){
+      // UTM e simili: i metri sono già quasi reali (fattore di scala ~0,9996),
+      // niente correzione 1/cos. Centro proiettato ± semi-lati in metri:
+      // il bbox degli angoli geografici allargherebbe l'area (~+1,5% in
+      // altezza a lat 45,85) per la convergenza dei meridiani.
+      const c = lonLatToSR(center.lon, center.lat, sr);
+      return {
+        xmin: c.x - wKm * 500, xmax: c.x + wKm * 500,
+        ymin: c.y - hKm * 500, ymax: c.y + hKm * 500, geo: b
+      };
+    }
+    const corners = [
+      lonLatToSR(b.west, b.south, sr), lonLatToSR(b.east, b.south, sr),
+      lonLatToSR(b.west, b.north, sr), lonLatToSR(b.east, b.north, sr)
+    ];
+    return {
+      xmin: Math.min(...corners.map(p => p.x)), xmax: Math.max(...corners.map(p => p.x)),
+      ymin: Math.min(...corners.map(p => p.y)), ymax: Math.max(...corners.map(p => p.y)),
+      geo: b
+    };
+  }
+
+  // Risoluzione di un lod cache in m/px REALI al suolo: in Web Mercator la
+  // resolution dichiarata è in metri proiettati (lod 18 AGEA: 0,597 proiettati
+  // ≈ 0,42 reali a lat 45,85); in UTM è già quasi reale; in gradi va convertita.
+  function cacheGroundResolution(lodResolution, sr, lat){
+    if (isWebMercatorWkid(sr)) return lodResolution * Math.cos(lat * Math.PI / 180);
+    if (sr === 4326) return lodResolution * 111320 * Math.cos(lat * Math.PI / 180);
+    return lodResolution;
+  }
+  // Inversa: risoluzione desiderata (m/px reali) nelle unità del lod.
+  function desiredCacheResolution(desiredGroundRes, sr, lat){
+    if (isWebMercatorWkid(sr)) return desiredGroundRes / Math.cos(lat * Math.PI / 180);
+    if (sr === 4326) return desiredGroundRes / (111320 * Math.cos(lat * Math.PI / 180));
+    return desiredGroundRes;
   }
 
   function parseCenter(str){
@@ -585,6 +800,51 @@
     });
   }
 
+  // Carica un'immagine via <img>: con crossOrigin='anonymous' il canvas resta
+  // esportabile se il server manda CORS (AGEA e Lombardia riflettono qualsiasi
+  // Origin, verificato 30/12/2026); senza, l'immagine si vede ma "sporca" il
+  // canvas (taint) e il download PNG viene bloccato dal browser.
+  function loadImageElement(url, useCors){
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      if (useCors) img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('caricamento immagine fallito'));
+      img.src = url;
+    });
+  }
+
+  // Via principale fetch+CORS (controlla status e contenuto); se la fetch è
+  // bloccata dall'ambiente (es. CSP di un'anteprima incorporata che vieta
+  // connect-src esterni ma permette img-src), ripiega su <img> CORS e infine
+  // su <img> senza CORS (canvas tainted, segnalato con img.__tainted).
+  async function loadTileImage(url){
+    try {
+      const resp = await fetch(url, { mode: 'cors' });
+      if (resp.status === 404){
+        const e = new Error('404: tile non presente in cache (fuori copertura o livello non generato)');
+        e.is404 = true;
+        throw e;
+      }
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const blob = await resp.blob();
+      try { return await decodeImageBlob(blob); }
+      catch(e){
+        const txt = await blob.text().catch(() => '');
+        throw new Error(describeArcgisError(txt) || 'risposta non-immagine');
+      }
+    } catch(e){
+      if (e.is404 || /^HTTP |non-immagine|errore ArcGIS/.test(e.message)) throw e;
+      // fetch bloccata (Failed to fetch): prova la via <img>
+      try { return await loadImageElement(url, true); }
+      catch(e2){
+        const img = await loadImageElement(url, false);
+        img.__tainted = true;
+        return img;
+      }
+    }
+  }
+
   // Immagine "valida" ma tutta nera = nodata (SR sbagliato o zona fuori copertura)
   function isBlankImage(img){
     try {
@@ -618,7 +878,9 @@
     const r = PROBE_PX / 2; // metri, corrisponde a ~1 m/px su PROBE_PX pixel
     if (cfg.toMeters){
       const c = cfg.toMeters(center.lon, center.lat);
-      return [c.x - r, c.y - r, c.x + r, c.y + r];
+      // in Web Mercator i metri sono proiettati: per ~r metri reali serve r/cos(lat)
+      const rp = isWebMercatorWkid(cfg.sr) ? r / Math.cos(center.lat * Math.PI / 180) : r;
+      return [c.x - rp, c.y - rp, c.x + rp, c.y + rp];
     }
     const dLon = r / (111320 * Math.cos(center.lat * Math.PI/180));
     const dLat = r / 110540;
@@ -648,8 +910,8 @@
 
   // ============================================================
   // PROBE — CACHE NATIVA ARCGIS (ImageServer/tile/{level}/{row}/{col})
-  // È l'unica via per i servizi pubblicati come cache (2021, 2018-19):
-  // exportImage è spento, ma le tile precalcolate esistono e il viewer
+  // È la via per i servizi pubblicati solo come cache:
+  // se exportImage è spento, le tile precalcolate possono esistere e il viewer
   // ufficiale le usa. Leggiamo tileInfo dai metadati e ne ricostruiamo
   // la griglia, come già si fa per ESRI/OSM.
   // ============================================================
@@ -672,10 +934,17 @@
     // lods ordinati dal più fine al più grossolano; scegliamo il più fine con
     // risoluzione >= a quella richiesta; se serve, proviamo anche i più grossolani
     const byRes = ti.lods.slice().sort((a,b) => a.resolution - b.resolution);
-    let startIdx = byRes.findIndex(l => l.resolution >= desiredRes);
+    // desiredRes è in m/px reali al suolo; i lod sono nelle unità del SR
+    // (in 3857 metri proiettati): converti prima di confrontare.
+    const desiredLodRes = desiredCacheResolution(desiredRes, sr, center.lat);
+    let startIdx = byRes.findIndex(l => l.resolution >= desiredLodRes);
     if (startIdx === -1) startIdx = byRes.length - 1; // richiesta più fine del massimo disponibile
     const order = [];
     for (let i = startIdx; i >= 0 && order.length < 4; i--) order.push(byRes[i]);
+    // Se i livelli più fini non sono in cache (404), ripiega anche sui più
+    // grossolani: es. AGEA 2024 ha tile fino a lod 18 (0,597 m/px proiettati) anche se
+    // tileInfo dichiara livelli più fini.
+    for (let i = startIdx + 1; i < byRes.length && order.length < 8; i++) order.push(byRes[i]);
 
     for (const lod of order){
       const r = lod.resolution;
@@ -683,23 +952,16 @@
       const row = Math.floor((oy - c.y) / (th * r));
       const url = `${base}/${name}/ImageServer/tile/${lod.level}/${row}/${col}`;
       try {
-        const resp = await fetch(url, { mode: 'cors' });
-        if (resp.status === 404){ errors.push(`lod ${lod.level} (${r} m/px): tile inesistente (404 — livello non in cache)`); continue; }
-        if (!resp.ok){ errors.push(`lod ${lod.level}: HTTP ${resp.status}`); continue; }
-        const blob = await resp.blob();
-        let img = null;
-        try { img = await decodeImageBlob(blob); } catch(e){}
-        if (!img){
-          const txt = await blob.text().catch(() => '');
-          errors.push(`lod ${lod.level}: ` + (describeArcgisError(txt) || 'risposta non-immagine'));
-          continue;
-        }
+        const img = await loadTileImage(url);
         if (isBlankImage(img)){ errors.push(`lod ${lod.level}: tile vuota (zona fuori dalla copertura della cache)`); continue; }
-        const label = `cache nativa ImageServer (lod ${lod.level}, ${r} m/px, EPSG:${sr}, tile ${tw}×${th})`;
+        const groundRes = cacheGroundResolution(r, sr, center.lat);
+        const label = `cache nativa ImageServer (lod ${lod.level}, ~${groundRes.toFixed(2)} m/px reali al suolo, EPSG:${sr}, tile ${tw}×${th})`;
         console.info('[probe] funzionante:', label);
         return { base, name, via: 'arcgistile', tileInfo: ti, lod, sr, tileW: tw, tileH: th, label };
       } catch(e){
-        errors.push(`lod ${lod.level}: ` + (e.message === 'Failed to fetch' ? 'richiesta bloccata (CORS/rete)' : e.message));
+        errors.push(`lod ${lod.level}: ` + (e.message === 'Failed to fetch' || /caricamento immagine/.test(e.message)
+          ? 'richiesta bloccata (connessione esterna vietata dall\'ambiente o rete)'
+          : e.message));
       }
     }
     throw new Error('cache presente ma nessuna tile scaricabile — ' + errors.join(' | '));
@@ -792,6 +1054,18 @@
       const { base, name: serviceName, host } = cand;
       const tag = candidates.length > 1 ? `[${host}/${serviceName}] ` : '';
 
+      // 0) servizi con tileInfo noto (AGEA 2024): cache subito, senza
+      // dipendere dalla fetch dei metadati (che un'anteprima incorporata
+      // può bloccare anche se il servizio ha CORS aperto).
+      if (cand.preferCache && cand.knownMeta){
+        console.info(`[probe] ${tag}tileInfo noto: provo subito la cache nativa`);
+        try {
+          return await probeCacheFallback(base, serviceName, desiredRes, center, cand.knownMeta);
+        } catch(e){
+          reasons.push(tag + 'cache nativa (tileInfo noto): ' + e.message);
+        }
+      }
+
       // 1) metadati: SR nativo, capability, tileInfo
       let nativeWkid = null, meta = null;
       try {
@@ -817,6 +1091,21 @@
         }
         continue; // niente altro da provare per questo candidato
       }
+
+      // Servizi con export inaffidabile ma cache buona (AGEA 2024): cache prima.
+      if (cand.preferCache && meta && meta.tileInfo && !cand.knownMeta){
+        console.info(`[probe] ${tag}preferCache: provo prima la cache nativa`);
+        try {
+          const cfg = await probeCacheFallback(base, serviceName, desiredRes, center, meta);
+          return cfg;
+        } catch(e){
+          reasons.push(tag + 'cache nativa (preferita): ' + e.message);
+        }
+      }
+
+      // AGEA 2024: exportImage dà una scacchiera e i fallback MapServer/WMS
+      // qui sotto sono specifici del Geoportale Lombardia: inutile provarli.
+      if (cand.skipExport) continue;
 
       // 2) exportImage nel SR nativo e nelle alternative note
       const cfgs = [];
@@ -903,7 +1192,14 @@
     }
 
     console.warn(`[probe] dettagli di tutti i tentativi:\n - ` + reasons.join('\n - '));
-    throw new Error('nessuna via di export accettata dal server (dettagli in console, cerca [probe]). Primo motivo: ' + reasons[0]);
+    let hint = '';
+    if (reasons.every(r => /Failed to fetch|bloccata|caricamento immagine/.test(r))){
+      const embedded = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
+      hint = embedded
+        ? ' Sembra un blocco dell\'anteprima incorporata in cui hai aperto il file: i servizi AGEA/Lombardia hanno CORS aperto, ma l\'anteprima può vietare le connessioni esterne. Prova la pagina pubblicata su GitHub Pages oppure apri il file HTML direttamente nel browser.'
+        : ' Tutte le richieste sono state bloccate prima di arrivare al server: controlla connessione, ad-blocker o estensioni che filtrano le richieste.';
+    }
+    throw new Error('nessuna via di export accettata dal server (dettagli in console, cerca [probe]). Primo motivo: ' + reasons[0] + '.' + hint);
   }
 
   // ============================================================
@@ -952,6 +1248,7 @@
 
   let aborted = false;
   let canvases = [];
+  let taintedTiles = 0; // tile caricate senza CORS: canvas non esportabile
 
   const RING_CIRCUMFERENCE = 2 * Math.PI * 60;
 
@@ -993,12 +1290,37 @@
 
     if (currentProvider === 'lombardia'){
       const res = parseFloat(resSelect.value);
-      const widthPx = Math.round((w * 1000) / res);
-      const heightPx = Math.round((h * 1000) / res);
-      const totalMPix = (widthPx * heightPx) / 1e6;
+      let widthPx = Math.round((w * 1000) / res);
+      let heightPx = Math.round((h * 1000) / res);
+      let tilesX = Math.ceil(widthPx / MAX_TILE_PX);
+      let tilesY = Math.ceil(heightPx / MAX_TILE_PX);
+      let cacheNote = '<span style="color:#55698080;">Nota: in modalità cache di tile il numero reale di richieste dipende dal livello di cache rilevato.</span>';
 
-      const tilesX = Math.ceil(widthPx / MAX_TILE_PX);
-      const tilesY = Math.ceil(heightPx / MAX_TILE_PX);
+      // AGEA 2024 noto: va in cache lod<=18, quindi la stima deve già
+      // mostrare il canvas reale della cache (bounds geografici proiettati
+      // in 3857 / resolution lod), non i px teorici alla risoluzione scelta
+      // (es. 2×1 km a 20 cm scelti: teorici 10.000×5.000, reali cache
+      // ~4.808×2.421 a lat 45,85, ~0,42 m/px reali).
+      const isAgea2024 = /Ortofoto_AgEA_2024/.test(yearSelect.value) && !customSvcInput.value.trim();
+      if (isAgea2024){
+        const ti = AGEA2024_KNOWN_META.tileInfo;
+        const desiredLodRes = desiredCacheResolution(res, 3857, center.lat);
+        const byRes = ti.lods.slice().sort((a,b) => a.resolution - b.resolution);
+        let lod = byRes.find(l => l.resolution >= desiredLodRes) || byRes[byRes.length - 1];
+        const pb = projectedAreaBounds(center, w, h, 3857);
+        widthPx = Math.round((pb.xmax - pb.xmin) / lod.resolution);
+        heightPx = Math.round((pb.ymax - pb.ymin) / lod.resolution);
+        const gpx0 = (pb.xmin - ti.origin.x) / lod.resolution;
+        const gpx1 = (pb.xmax - ti.origin.x) / lod.resolution;
+        const gpy0 = (ti.origin.y - pb.ymax) / lod.resolution;
+        const gpy1 = (ti.origin.y - pb.ymin) / lod.resolution;
+        tilesX = Math.floor((gpx1 - 1e-9) / ti.cols) - Math.floor(gpx0 / ti.cols) + 1;
+        tilesY = Math.floor((gpy1 - 1e-9) / ti.rows) - Math.floor(gpy0 / ti.rows) + 1;
+        const groundRes = cacheGroundResolution(lod.resolution, 3857, center.lat);
+        cacheNote = `<span style="color:#55698080;">2024 in modalità cache (lod ${lod.level}): risoluzione effettiva ~${groundRes.toFixed(2).replace('.', ',')} m/px reali al suolo alla latitudine del centro, quindi la dimensione qui sopra è già quella reale della cache, anche se hai scelto una risoluzione più fine.</span>`;
+      }
+
+      const totalMPix = (widthPx * heightPx) / 1e6;
       const totalTiles = tilesX * tilesY;
       const estMB = totalMPix * 1.8;
 
@@ -1015,7 +1337,7 @@
         Riquadri da scaricare: <b>${totalTiles}</b> (griglia ${tilesX}×${tilesY})<br>
         Peso stimato: <b>~${estMB.toFixed(0)} MB</b><br>
         Tempo stimato: <b>~${Math.ceil(totalTiles / CONCURRENCY * 1.2)} sec</b><br>
-        <span style="color:#55698080;">Nota: in modalità cache di tile il numero reale di richieste dipende dal livello di cache rilevato.</span>
+        ${cacheNote}
         ${warnHtml}
       `;
       return { center, w, h, res, widthPx, heightPx, tilesX, tilesY, totalTiles, mode: 'exportImage' };
@@ -1023,17 +1345,24 @@
     } else {
       const zoom = parseInt(zoomSelect.value, 10);
       const res = metersPerPixelAtZoom(center.lat, zoom);
-      const widthPx = Math.round((w * 1000) / res);
-      const heightPx = Math.round((h * 1000) / res);
+      // Canvas dai bounds geografici del rettangolo (pixel globali Mercator
+      // degli angoli), non da km/res: in verticale km/res userebbe la
+      // costante sferica e l'area generata risulterebbe ~0,7% più bassa
+      // del rettangolo (110540 vs 111320 m/grado).
+      const gb = areaGeographicBounds(center, w, h);
+      const nwPx = lonLatToGlobalPixel(gb.west, gb.north, zoom);
+      const sePx = lonLatToGlobalPixel(gb.east, gb.south, zoom);
+      const widthPx = Math.round(sePx.x - nwPx.x);
+      const heightPx = Math.round(sePx.y - nwPx.y);
       const totalMPix = (widthPx * heightPx) / 1e6;
 
       const centerPx = lonLatToGlobalPixel(center.lon, center.lat, zoom);
-      const halfWpx = widthPx / 2;
-      const halfHpx = heightPx / 2;
-      const tileXmin = Math.floor((centerPx.x - halfWpx) / XYZ_TILE_PX);
-      const tileXmax = Math.floor((centerPx.x + halfWpx) / XYZ_TILE_PX);
-      const tileYmin = Math.floor((centerPx.y - halfHpx) / XYZ_TILE_PX);
-      const tileYmax = Math.floor((centerPx.y + halfHpx) / XYZ_TILE_PX);
+      const canvasOriginX = nwPx.x;
+      const canvasOriginY = nwPx.y;
+      const tileXmin = Math.floor(canvasOriginX / XYZ_TILE_PX);
+      const tileXmax = Math.floor((canvasOriginX + widthPx - 1e-9) / XYZ_TILE_PX);
+      const tileYmin = Math.floor(canvasOriginY / XYZ_TILE_PX);
+      const tileYmax = Math.floor((canvasOriginY + heightPx - 1e-9) / XYZ_TILE_PX);
       const tilesX = tileXmax - tileXmin + 1;
       const tilesY = tileYmax - tileYmin + 1;
       const totalTiles = tilesX * tilesY;
@@ -1057,14 +1386,474 @@
       `;
       return {
         center, w, h, res, zoom, widthPx, heightPx, tilesX, tilesY, totalTiles,
-        tileXmin, tileYmin, centerPx, mode: 'xyz'
+        tileXmin, tileYmin, centerPx, canvasOriginX, canvasOriginY, mode: 'xyz'
       };
     }
   }
 
-  [centerInput, widthKm, heightKm, resSelect, zoomSelect].forEach(el => {
+  [centerInput, widthKm, heightKm, resSelect, zoomSelect, yearSelect, customSvcInput].forEach(el => {
     el.addEventListener('input', computeEstimate);
   });
+
+  // ============================================================
+  // MAPPA INTERATTIVA DI SCELTA CENTRO (pin + rettangolo + ricerca)
+  // Implementazione tile custom, nessuna libreria/CDN: il singolo file
+  // resta funzionante da GitHub Pages e da file locale. Basi: OSM
+  // stradale, ESRI satellite, ortofoto AGEA 2024 (tile cache lod<=18,
+  // solo quando l'anno 2024 è selezionato). Il pin È il centro area:
+  // sincronizzato col campo coordinate; il rettangolo usa le stesse
+  // formule km->gradi del motore di generazione (111320*cos(lat), 110540).
+  // ============================================================
+  const pickerMap = $('pickerMap');
+  const pickerTiles = $('pickerTiles');
+  const pickerPin = $('pickerPin');
+  const pickerRect = $('pickerRect');
+  const pickerRectLabel = $('pickerRectLabel');
+  const pickerAttr = $('pickerAttr');
+  const pickerBanner = $('pickerBanner');
+  const placeSearch = $('placeSearch');
+  const suggestList = $('suggestList');
+  const gpsBtn = $('gpsBtn');
+  const baseBtns = { osm: $('baseOsmBtn'), esri: $('baseEsriBtn'), orto: $('baseOrtoBtn') };
+  const AGEA2024_TILE_URL = 'https://geoportale.agea.gov.it/image/rest/services/AgEA/Ortofoto_AgEA_2024/ImageServer/tile';
+  const PICKER_ATTR = {
+    osm: '© OpenStreetMap contributors · tile FOSSGIS',
+    esri: 'Esri, Maxar, Earthstar Geographics',
+    orto: 'Ortofoto AGEA 2024 — Geoportale AGEA'
+  };
+
+  const picker = {
+    base: 'osm',
+    zoom: 13,
+    view: parseCenter(centerInput.value) || { lat: 45.4642, lon: 9.19 },
+    pin: parseCenter(centerInput.value) || { lat: 45.4642, lon: 9.19 },
+    tilePool: new Map(),
+    tileErrors: 0,
+    syncing: false
+  };
+
+  function pickerMaxZoom(){ return picker.base === 'orto' ? 18 : 19; }
+  function pickerTileUrl(z, x, y){
+    if (picker.base === 'esri') return `${ESRI_TILE_URL}/${z}/${y}/${x}`;
+    if (picker.base === 'orto') return `${AGEA2024_TILE_URL}/${z}/${y}/${x}`;
+    return `https://tile.openstreetmap.de/${z}/${x}/${y}.png`; // FOSSGIS: tile OSM senza blocco Referer da file locale
+  }
+  // pixel globale (schema XYZ 256) <-> lat/lon
+  function pickerGlobalPx(lat, lon, zoom){ return lonLatToGlobalPixel(lon, lat, zoom); }
+  function pickerLatLonFromGlobalPx(px, py, zoom){
+    const scale = XYZ_TILE_PX * Math.pow(2, zoom);
+    const lon = px / scale * 360 - 180;
+    const n = Math.PI - 2 * Math.PI * py / scale;
+    const lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+    return { lat: Math.max(-85, Math.min(85, lat)), lon: ((lon + 540) % 360) - 180 };
+  }
+  function pickerScreenPos(lat, lon){
+    const c = pickerGlobalPx(picker.view.lat, picker.view.lon, picker.zoom);
+    const p = pickerGlobalPx(lat, lon, picker.zoom);
+    return {
+      x: p.x - c.x + pickerMap.clientWidth / 2,
+      y: p.y - c.y + pickerMap.clientHeight / 2
+    };
+  }
+  function pickerLatLonAtScreen(x, y){
+    const c = pickerGlobalPx(picker.view.lat, picker.view.lon, picker.zoom);
+    return pickerLatLonFromGlobalPx(
+      c.x + x - pickerMap.clientWidth / 2,
+      c.y + y - pickerMap.clientHeight / 2,
+      picker.zoom
+    );
+  }
+
+  function pickerRender(){
+    const W = pickerMap.clientWidth, H = pickerMap.clientHeight;
+    if (!W || !H) return;
+    const z = picker.zoom;
+    const c = pickerGlobalPx(picker.view.lat, picker.view.lon, z);
+    const originX = c.x - W / 2, originY = c.y - H / 2;
+    const tx0 = Math.floor(originX / 256), tx1 = Math.floor((originX + W) / 256);
+    const ty0 = Math.floor(originY / 256), ty1 = Math.floor((originY + H) / 256);
+    const maxTile = Math.pow(2, z);
+    const wanted = new Set();
+    for (let ty = ty0; ty <= ty1; ty++){
+      if (ty < 0 || ty >= maxTile) continue;
+      for (let tx = tx0; tx <= tx1; tx++){
+        const wx = ((tx % maxTile) + maxTile) % maxTile;
+        const key = `${picker.base}/${z}/${wx}/${ty}`;
+        wanted.add(key);
+        let img = picker.tilePool.get(key);
+        if (!img){
+          img = document.createElement('img');
+          img.alt = '';
+          img.draggable = false;
+          img.addEventListener('load', () => { picker.tileErrors = 0; pickerBanner.classList.remove('show'); });
+          img.addEventListener('error', () => {
+            picker.tileErrors++;
+            if (picker.tileErrors >= 4) pickerBanner.classList.add('show');
+          });
+          img.src = pickerTileUrl(z, wx, ty);
+          picker.tilePool.set(key, img);
+          pickerTiles.appendChild(img);
+        }
+        img.style.left = (tx * 256 - originX) + 'px';
+        img.style.top = (ty * 256 - originY) + 'px';
+      }
+    }
+    for (const [key, img] of picker.tilePool){
+      if (!wanted.has(key)){ img.remove(); picker.tilePool.delete(key); }
+    }
+    // pin
+    const pp = pickerScreenPos(picker.pin.lat, picker.pin.lon);
+    pickerPin.style.left = pp.x + 'px';
+    pickerPin.style.top = pp.y + 'px';
+    // rettangolo area: bounds geografici canonici condivisi col motore
+    const wKm = parseFloat(widthKm.value), hKm = parseFloat(heightKm.value);
+    if (wKm > 0 && hKm > 0){
+      const gb = areaGeographicBounds(picker.pin, wKm, hKm);
+      const nw = pickerScreenPos(gb.north, gb.west);
+      const se = pickerScreenPos(gb.south, gb.east);
+      pickerRect.style.display = 'block';
+      pickerRect.style.left = nw.x + 'px';
+      pickerRect.style.top = nw.y + 'px';
+      pickerRect.style.width = Math.max(2, se.x - nw.x) + 'px';
+      pickerRect.style.height = Math.max(2, se.y - nw.y) + 'px';
+      pickerRectLabel.textContent = `${String(wKm).replace('.', ',')} × ${String(hKm).replace('.', ',')} km`;
+      pickerRectLabel.style.display = (se.x - nw.x) > 70 ? 'block' : 'none';
+    } else {
+      pickerRect.style.display = 'none';
+    }
+  }
+
+  function pickerSetPin(lat, lon, opts){
+    opts = opts || {};
+    picker.pin = { lat, lon };
+    if (opts.centerView) picker.view = { lat, lon };
+    if (opts.zoom) picker.zoom = Math.max(3, Math.min(pickerMaxZoom(), opts.zoom));
+    if (!opts.skipInput){
+      picker.syncing = true;
+      centerInput.value = lat.toFixed(6) + ', ' + lon.toFixed(6);
+      picker.syncing = false;
+      computeEstimate();
+    }
+    pickerRender();
+  }
+
+  function pickerSetBase(base){
+    picker.base = base;
+    if (picker.zoom > pickerMaxZoom()) picker.zoom = pickerMaxZoom();
+    Object.entries(baseBtns).forEach(([k, b]) => b.classList.toggle('active', k === base));
+    pickerAttr.textContent = PICKER_ATTR[base];
+    picker.tileErrors = 0;
+    pickerBanner.classList.remove('show');
+    pickerRender();
+  }
+  baseBtns.osm.addEventListener('click', () => pickerSetBase('osm'));
+  baseBtns.esri.addEventListener('click', () => pickerSetBase('esri'));
+  baseBtns.orto.addEventListener('click', () => { if (!baseBtns.orto.disabled) pickerSetBase('orto'); });
+
+  // La base ortofoto 2024 ha senso solo con provider Lombardia + anno 2024
+  // (per gli anni storici Lombardia non c'è una cache tile verificata in
+  // schema XYZ: niente layer finti, restano stradale/satellite).
+  function pickerRefreshOrtoAvailability(){
+    const ok = currentProvider === 'lombardia'
+      && /Ortofoto_AgEA_2024/.test(yearSelect.value)
+      && !customSvcInput.value.trim();
+    baseBtns.orto.disabled = !ok;
+    baseBtns.orto.title = ok ? 'Anteprima ortofoto AGEA 2024 (cache ~42 cm reali, aree campagna 2024)'
+                              : 'Disponibile con anno 2024 AGEA selezionato';
+    if (!ok && picker.base === 'orto') pickerSetBase('esri');
+  }
+  yearSelect.addEventListener('change', pickerRefreshOrtoAvailability);
+  customSvcInput.addEventListener('input', pickerRefreshOrtoAvailability);
+  [provBtnLombardia, provBtnEsri, provBtnOsm].forEach(b =>
+    b.addEventListener('click', pickerRefreshOrtoAvailability));
+
+  // --- interazioni: pan, click per pinnare, trascina pin, zoom, pizzico ---
+  const pickerPointers = new Map();
+  let pickerDrag = null; // {mode:'pan'|'pin', startX,startY, moved, viewStart, pinchDist, pinchZoom}
+  pickerMap.addEventListener('pointerdown', e => {
+    pickerMap.setPointerCapture(e.pointerId);
+    pickerPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const rect = pickerMap.getBoundingClientRect();
+    if (pickerPointers.size === 2){
+      const pts = [...pickerPointers.values()];
+      pickerDrag = {
+        mode: 'pinch',
+        pinchDist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+        pinchZoom: picker.zoom, moved: true
+      };
+      return;
+    }
+    const onPin = e.target === pickerPin || pickerPin.contains(e.target);
+    pickerDrag = {
+      mode: onPin ? 'pin' : 'pan',
+      startX: e.clientX, startY: e.clientY, moved: false,
+      viewStart: { ...picker.view },
+      mapRect: rect
+    };
+    if (!onPin) pickerMap.classList.add('panning');
+  });
+  pickerMap.addEventListener('pointermove', e => {
+    if (!pickerPointers.has(e.pointerId)) return;
+    pickerPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pickerDrag) return;
+    if (pickerDrag.mode === 'pinch' && pickerPointers.size === 2){
+      const pts = [...pickerPointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (pickerDrag.pinchDist > 0){
+        const z = Math.round(pickerDrag.pinchZoom + Math.log2(dist / pickerDrag.pinchDist));
+        const nz = Math.max(3, Math.min(pickerMaxZoom(), z));
+        if (nz !== picker.zoom){ picker.zoom = nz; pickerRender(); }
+      }
+      return;
+    }
+    const dx = e.clientX - pickerDrag.startX, dy = e.clientY - pickerDrag.startY;
+    if (Math.hypot(dx, dy) > 4) pickerDrag.moved = true;
+    if (pickerDrag.mode === 'pan' && pickerDrag.moved){
+      const c = pickerGlobalPx(pickerDrag.viewStart.lat, pickerDrag.viewStart.lon, picker.zoom);
+      picker.view = pickerLatLonFromGlobalPx(c.x - dx, c.y - dy, picker.zoom);
+      pickerRender();
+    } else if (pickerDrag.mode === 'pin'){
+      const ll = pickerLatLonAtScreen(e.clientX - pickerDrag.mapRect.left, e.clientY - pickerDrag.mapRect.top);
+      pickerSetPin(ll.lat, ll.lon);
+    }
+  });
+  function pickerPointerEnd(e){
+    pickerPointers.delete(e.pointerId);
+    if (!pickerDrag) return;
+    if (pickerDrag.mode === 'pan' && !pickerDrag.moved){
+      const rect = pickerMap.getBoundingClientRect();
+      const ll = pickerLatLonAtScreen(e.clientX - rect.left, e.clientY - rect.top);
+      pickerSetPin(ll.lat, ll.lon);
+    }
+    if (pickerPointers.size === 0){
+      pickerDrag = null;
+      pickerMap.classList.remove('panning');
+    }
+  }
+  pickerMap.addEventListener('pointerup', pickerPointerEnd);
+  pickerMap.addEventListener('pointercancel', pickerPointerEnd);
+  pickerMap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = pickerMap.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const before = pickerLatLonAtScreen(mx, my);
+    const nz = Math.max(3, Math.min(pickerMaxZoom(), picker.zoom + (e.deltaY < 0 ? 1 : -1)));
+    if (nz === picker.zoom) return;
+    picker.zoom = nz;
+    // tieni fermo il punto geografico sotto il cursore
+    const p = pickerGlobalPx(before.lat, before.lon, nz);
+    picker.view = pickerLatLonFromGlobalPx(
+      p.x - (mx - pickerMap.clientWidth / 2),
+      p.y - (my - pickerMap.clientHeight / 2), nz);
+    pickerRender();
+  }, { passive: false });
+  $('pickerZoomIn').addEventListener('click', () => {
+    picker.zoom = Math.min(pickerMaxZoom(), picker.zoom + 1); pickerRender();
+  });
+  $('pickerZoomOut').addEventListener('click', () => {
+    picker.zoom = Math.max(3, picker.zoom - 1); pickerRender();
+  });
+
+  // --- sincronizzazione campo coordinate -> mappa (a conferma) ---
+  function pickerSyncFromInput(){
+    if (picker.syncing) return;
+    const c = parseCenter(centerInput.value);
+    if (c) pickerSetPin(c.lat, c.lon, { centerView: true, skipInput: true });
+  }
+  centerInput.addEventListener('change', pickerSyncFromInput);
+  centerInput.addEventListener('keydown', e => { if (e.key === 'Enter') pickerSyncFromInput(); });
+  [widthKm, heightKm].forEach(el => el.addEventListener('input', pickerRender));
+  window.addEventListener('resize', pickerRender);
+
+  // --- GPS ---
+  gpsBtn.addEventListener('click', () => {
+    if (!navigator.geolocation){
+      setStatus('Geolocalizzazione non disponibile in questo browser.', 'error');
+      return;
+    }
+    gpsBtn.disabled = true;
+    setStatus('Ricerca della tua posizione…', null);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        gpsBtn.disabled = false;
+        pickerSetPin(pos.coords.latitude, pos.coords.longitude, { centerView: true, zoom: Math.max(picker.zoom, 14) });
+        setStatus('Posizione trovata: pin spostato sulle tue coordinate.', 'ok');
+      },
+      err => {
+        gpsBtn.disabled = false;
+        const why = err.code === 1 ? 'permesso negato'
+                  : err.code === 2 ? 'posizione non disponibile'
+                  : 'tempo scaduto';
+        setStatus(`GPS: ${why}. Su file locale il browser può bloccare la geolocalizzazione: prova dalla pagina GitHub Pages (HTTPS) o cerca la località per nome.`, 'error');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+
+  // --- ricerca località con suggerimenti (Photon, dati OSM; fallback Nominatim) ---
+  // Photon fa autocomplete per prefisso ("crem" -> Cremona, Crema...), cosa che
+  // Nominatim /search non fa (verificato 30/12/2026). Debounce + cache per
+  // rispettare i servizi gratuiti; l'ultima richiesta vince.
+  const suggestCache = new Map();
+  let suggestTimer = null, suggestSeq = 0, suggestItems = [], suggestActive = -1;
+
+  function suggestLabel(parts){
+    const seen = new Set(), out = [];
+    for (const p of parts){
+      if (!p) continue;
+      const k = String(p).toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k); out.push(p);
+    }
+    return out.join(', ');
+  }
+  function suggestZoomFor(type){
+    if (type === 'country') return 6;
+    if (type === 'state') return 8;
+    if (type === 'county') return 10;
+    if (type === 'city') return 13;
+    if (type === 'district' || type === 'locality') return 14;
+    if (type === 'street') return 16;
+    return 17; // house / indirizzo
+  }
+  async function fetchSuggestions(q){
+    if (suggestCache.has(q)) return suggestCache.get(q);
+    let items = null;
+    try {
+      const url = 'https://photon.komoot.io/api/?limit=8'
+        + '&lat=' + picker.view.lat.toFixed(4) + '&lon=' + picker.view.lon.toFixed(4)
+        + '&q=' + encodeURIComponent(q);
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      items = (data.features || []).map(f => {
+        const p = f.properties || {};
+        const main = p.name || p.city || p.street || '';
+        return {
+          lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0],
+          type: p.type || 'city',
+          label: suggestLabel([main, p.city !== main ? p.city : null, p.state, p.country]),
+          sub: [p.street && p.housenumber ? p.street + ' ' + p.housenumber : p.street,
+                p.postcode].filter(Boolean).join(' · ')
+        };
+      });
+    } catch(e){ items = null; }
+    if (!items){
+      // fallback Nominatim (ricerca piena, niente prefisso)
+      const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6'
+        + '&addressdetails=1&accept-language=it&viewbox=6.6,47.1,18.5,35.5&bounded=0'
+        + '&q=' + encodeURIComponent(q);
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      items = data.map(r => {
+        const a = r.address || {};
+        const main = r.name || a.city || a.town || a.village || '';
+        return {
+          lat: parseFloat(r.lat), lon: parseFloat(r.lon),
+          type: r.addresstype === 'city' || r.addresstype === 'town' ? 'city' : (r.type || 'city'),
+          label: suggestLabel([main, a.state, a.country]),
+          sub: ''
+        };
+      });
+    }
+    // località prima, poi il resto; niente doppioni
+    const rank = t => ({ city: 0, district: 1, county: 2, locality: 3, state: 4, street: 5, house: 6, country: 7 }[t] ?? 8);
+    items.sort((a, b) => rank(a.type) - rank(b.type));
+    const seen = new Set();
+    items = items.filter(it => {
+      const k = it.label.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k); return true;
+    }).slice(0, 6);
+    suggestCache.set(q, items);
+    return items;
+  }
+  function renderSuggestions(items, message){
+    suggestItems = items || [];
+    suggestActive = -1;
+    suggestList.innerHTML = '';
+    if (message){
+      const li = document.createElement('li');
+      li.className = 'suggest-msg';
+      li.textContent = message;
+      suggestList.appendChild(li);
+    }
+    suggestItems.forEach((it, i) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = it.label;
+      if (it.sub){
+        const small = document.createElement('small');
+        small.textContent = it.sub;
+        btn.appendChild(small);
+      }
+      btn.addEventListener('mousedown', e => { e.preventDefault(); chooseSuggestion(i); });
+      li.appendChild(btn);
+      suggestList.appendChild(li);
+    });
+    suggestList.classList.toggle('hidden', !message && suggestItems.length === 0);
+  }
+  function hideSuggestions(){ suggestList.classList.add('hidden'); suggestActive = -1; }
+  function chooseSuggestion(i){
+    const it = suggestItems[i];
+    if (!it) return;
+    placeSearch.value = it.label;
+    hideSuggestions();
+    pickerSetPin(it.lat, it.lon, { centerView: true, zoom: suggestZoomFor(it.type) });
+    setStatus('Centro impostato su ' + it.label + '.', 'ok');
+  }
+  placeSearch.addEventListener('input', () => {
+    const q = placeSearch.value.trim();
+    clearTimeout(suggestTimer);
+    if (q.length < 3){ hideSuggestions(); return; }
+    suggestTimer = setTimeout(async () => {
+      const seq = ++suggestSeq;
+      try {
+        const items = await fetchSuggestions(q);
+        if (seq !== suggestSeq) return; // risposta vecchia: l'ultima vince
+        renderSuggestions(items, items.length ? null : 'Nessun luogo trovato per "' + q + '".');
+      } catch(e){
+        if (seq !== suggestSeq) return;
+        renderSuggestions([], 'Ricerca non riuscita: connessione assente o anteprima incorporata che blocca le richieste esterne. Dal file scaricato o da GitHub Pages funziona.');
+      }
+    }, 350);
+  });
+  placeSearch.addEventListener('keydown', e => {
+    const lis = suggestList.querySelectorAll('li');
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      e.preventDefault();
+      if (!suggestItems.length) return;
+      suggestActive = e.key === 'ArrowDown'
+        ? Math.min(suggestItems.length - 1, suggestActive + 1)
+        : Math.max(0, suggestActive - 1);
+      lis.forEach((li, i) => li.classList.toggle('active', i === suggestActive));
+    } else if (e.key === 'Enter'){
+      if (suggestActive >= 0){ e.preventDefault(); chooseSuggestion(suggestActive); }
+      else if (suggestItems.length){ e.preventDefault(); chooseSuggestion(0); }
+    } else if (e.key === 'Escape'){
+      hideSuggestions();
+    }
+  });
+  document.addEventListener('click', e => {
+    if (!suggestList.contains(e.target) && e.target !== placeSearch) hideSuggestions();
+  });
+
+  pickerRefreshOrtoAvailability();
+  pickerRender();
+  // diagnostica / prove automatiche
+  window.OrtofotoPicker = {
+    getState: () => ({ base: picker.base, zoom: picker.zoom, view: { ...picker.view }, pin: { ...picker.pin } }),
+    setPin: (lat, lon) => pickerSetPin(lat, lon, { centerView: true }),
+    setBase: pickerSetBase
+  };
+  // diagnostica / prove automatiche: bounds e griglie devono coincidere
+  window.OrtofotoComposerDebug = {
+    areaGeographicBounds, projectedAreaBounds, buildTileGridCache,
+    buildTileGridLombardia, buildTileGridXYZ, computeEstimate,
+    cacheGroundResolution, AGEA2024_KNOWN_META
+  };
 
   // ============================================================
   // VERIFICA SERVIZIO — prova un vero export con tutte le vie
@@ -1090,19 +1879,14 @@
   function buildTileGridLombardia(params, cfg){
     const { center, w, h, widthPx, heightPx, tilesX, tilesY } = params;
 
-    let xmin, ymax, fullW, fullH;
-    if (cfg.sr === 4326){
-      fullW = (w * 1000) / (111320 * Math.cos(center.lat * Math.PI/180));
-      fullH = (h * 1000) / 110540;
-      xmin = center.lon - fullW / 2;
-      ymax = center.lat + fullH / 2;
-    } else {
-      const c = cfg.toMeters(center.lon, center.lat);
-      fullW = w * 1000;
-      fullH = h * 1000;
-      xmin = c.x - fullW / 2;
-      ymax = c.y + fullH / 2;
-    }
+    // Bounds dal rettangolo geografico, proiettati nel SR della via:
+    // in 3857 fullW/fullH sono metri PROIETTATI (≈ km reali / cos(lat)),
+    // in UTM metri quasi reali, in 4326 gradi. Prima in 3857 si usavano
+    // km*1000 proiettati e l'immagine copriva ~cos(lat) dell'area dichiarata.
+    const pb = projectedAreaBounds(center, w, h, cfg.sr);
+    const xmin = pb.xmin, ymax = pb.ymax;
+    const fullW = pb.xmax - pb.xmin;
+    const fullH = pb.ymax - pb.ymin;
 
     const tileWpx = Math.ceil(widthPx / tilesX);
     const tileHpx = Math.ceil(heightPx / tilesY);
@@ -1155,11 +1939,13 @@
     const ox = ti.origin.x, oy = ti.origin.y;
     const r = lod.resolution;
 
-    const halfWm = (params.w * 1000) / 2;
-    const halfHm = (params.h * 1000) / 2;
-    const c = lonLatToSR(params.center.lon, params.center.lat, cfg.sr);
-    let xmin = c.x - halfWm, xmax = c.x + halfWm;
-    let ymin = c.y - halfHm, ymax = c.y + halfHm;
+    // Bounds dal rettangolo geografico proiettato nel SR della cache:
+    // in 3857 l'estensione proiettata è km reali / cos(lat) (canvas più
+    // grande, area vera); in UTM metri quasi reali; in 4326 gradi
+    // (prima si sommavano metri a gradi: area assurda).
+    const pb = projectedAreaBounds(params.center, params.w, params.h, cfg.sr);
+    const xmin = pb.xmin, xmax = pb.xmax;
+    const ymin = pb.ymin, ymax = pb.ymax;
 
     // pixel "globali" della cache: x cresce verso est dall'origine, y verso sud
     const gpx0 = (xmin - ox) / r, gpx1 = (xmax - ox) / r;
@@ -1185,7 +1971,8 @@
     return {
       tiles, canvasW, canvasH,
       tilesX: colMax - colMin + 1,
-      tilesY: rowMax - rowMin + 1
+      tilesY: rowMax - rowMin + 1,
+      srBounds: pb, geoBounds: pb.geo
     };
   }
 
@@ -1193,12 +1980,9 @@
     attempt = attempt || 1;
     const url = `${cfg.base}/${cfg.name}/ImageServer/tile/${tile.level}/${tile.row}/${tile.col}`;
     try {
-      const resp = await fetch(url, { mode: 'cors' });
-      if (resp.status === 404) throw new Error('404: tile non presente in cache (fuori copertura o livello non generato)');
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      return await decodeImageBlob(await resp.blob());
+      return await loadTileImage(url);
     } catch(e){
-      if (e.message.indexOf('404') !== -1)
+      if (e.is404 || e.message.indexOf('404') !== -1)
         throw new Error('tile ' + tile.gx + ',' + tile.gy + ': ' + e.message);
       if (attempt < 3){
         await new Promise(r => setTimeout(r, 600 * attempt));
@@ -1213,10 +1997,10 @@
   // ============================================================
   function buildTileGridXYZ(params){
     const { tileXmin, tileYmin, tilesX, tilesY, centerPx, widthPx, heightPx } = params;
-    const halfWpx = widthPx / 2;
-    const halfHpx = heightPx / 2;
-    const canvasOriginX = centerPx.x - halfWpx;
-    const canvasOriginY = centerPx.y - halfHpx;
+    // origine canvas = angolo NW dei bounds geografici (pixel globali),
+    // così l'immagine copre esattamente il rettangolo picker
+    const canvasOriginX = params.canvasOriginX !== undefined ? params.canvasOriginX : centerPx.x - widthPx / 2;
+    const canvasOriginY = params.canvasOriginY !== undefined ? params.canvasOriginY : centerPx.y - heightPx / 2;
 
     const tiles = [];
     for (let gy = 0; gy < tilesY; gy++){
@@ -1295,8 +2079,8 @@
       serviceName = lomCfg.name;
 
       if (lomCfg.via === 'arcgistile'){
-        // la risoluzione effettiva è quella del livello di cache scelto
-        params = { ...params, res: lomCfg.lod.resolution };
+        // risoluzione effettiva = lod cache convertito in m/px reali al suolo
+        params = { ...params, res: cacheGroundResolution(lomCfg.lod.resolution, lomCfg.sr, params.center.lat) };
         const g = buildTileGridCache(params, lomCfg);
         tiles = g.tiles;
         params.widthPx = g.canvasW;
@@ -1331,6 +2115,7 @@
     }
 
     let done = 0, errors = 0, firstError = '', blankTiles = 0;
+    taintedTiles = 0;
     const total = tiles.length;
     updateProgressUI(0, total, 0);
 
@@ -1347,6 +2132,7 @@
             img = await fetchTileLombardia(serviceBase, serviceName, lomCfg, tile);
             drawW = tile.pxW; drawH = tile.pxH;
           }
+          if (img.__tainted) taintedTiles++;
           if (isBlankImage(img)) blankTiles++;
         } else {
           img = await fetchTileXYZ(currentProvider, tile.tileX, tile.tileY, params.zoom);
@@ -1414,7 +2200,7 @@
     fitToViewport(params.widthPx, params.heightPx);
     pxSize.textContent = currentProvider === 'lombardia'
       ? (lomCfg.via === 'arcgistile'
-          ? `${params.res} m/px (cache lod ${lomCfg.lod.level})`
+          ? `~${params.res.toFixed(2)} m/px reali (cache lod ${lomCfg.lod.level})`
           : `${params.res} m/px`)
       : `zoom ${params.zoom} (~${params.res.toFixed(2)} m/px)`;
 
@@ -1427,7 +2213,8 @@
       setStatus('Mappa generata ma tutti i riquadri sono vuoti: l\'area è probabilmente fuori dalla copertura del servizio scelto.', 'error');
     } else {
       const via = currentProvider === 'lombardia' ? ` (via ${lomCfg.label})` : '';
-      setStatus(`Mappa generata: ${total} riquadri uniti per coordinate esatte${via}.`, 'ok');
+      setStatus(`Mappa generata: ${total} riquadri uniti per coordinate esatte${via}.`
+        + (taintedTiles ? ' Nota: alcune tile sono state caricate senza CORS, quindi il download PNG potrebbe essere bloccato dal browser: in quel caso rigenera la mappa dalla pagina pubblicata su GitHub Pages o aprendo il file direttamente nel browser.' : ''), 'ok');
     }
   }
 
@@ -1509,7 +2296,11 @@
   const downloadSub = $('downloadSub');
 
   function canvasToBlobAsync(canvas){
-    return new Promise(resolve => canvas.toBlob(blob => resolve(blob), 'image/png'));
+    return new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('codifica PNG non riuscita')), 'image/png');
+      } catch(e){ reject(e); }
+    });
   }
 
   function triggerBlobDownload(blob, filename){
@@ -1535,6 +2326,8 @@
     setDownloadProgress(0, 'Preparazione del file...');
 
     try {
+      if (taintedTiles > 0)
+        throw new Error('il browser blocca l\'esportazione perché alcune tile sono state caricate senza CORS in questo ambiente (canvas "sporco"). Rigenera la mappa dalla pagina pubblicata su GitHub Pages o aprendo il file HTML direttamente nel browser, poi scarica il PNG.');
       if (canvases.length > 0){
         const total = canvases.length;
         for (let i = 0; i < canvases.length; i++){
